@@ -77,8 +77,9 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
   - [ ] Add PostgreSQL `workflow_jobs` schema with idempotency, priorities, bounded attempts, status and lease constraints (migration `0008`; implemented, verification pending).
   - [ ] Add typed queue operations for enqueue, atomic claim, heartbeat, completion, retry/backoff and abandoned-lease recovery (`workflow-store.ts`; implemented, verification pending).
   - [ ] Add unit coverage for validation, idempotency, `SKIP LOCKED`, lease ownership, retry and recovery (`tests/workflow-store.test.ts`; implemented, verification pending).
-  - [ ] Add a separately runnable worker process with graceful shutdown, bounded polling and handler registry.
-  - [ ] Add task handlers for CI/build, repository health, agent continuation, queued work and research/improvement preparation.
+  - [x] Add a separately runnable worker process with graceful shutdown, bounded polling, lease heartbeats and a handler registry (`npm run worker:workflows`).
+  - [x] Add allowlisted handlers for repository health and fixed CI checks (lint/typecheck/test/build).
+  - [ ] Add domain handlers for agent continuation, generic queued-task processing and research/improvement preparation.
   - [ ] Add recurring scheduling, operational metrics, dead-letter inspection and integration tests.
 - [ ] APP-001 Visual app builder (IN_PROGRESS).
   - [x] APP-001a Add a deterministic static web starter for empty Code Studio projects (DONE; offers only after file listing confirms empty, creates `index.html`, `styles.css` and `app.js` through tenant-scoped file APIs, never overwrites, reports partial conflicts, and does not run code; covered by 2 template tests and 3 component tests).
