@@ -18,3 +18,10 @@ test("membership role must grant the requested action",()=>{
  assert.throws(()=>assertMembershipAuthorizes({organizationId:"org-a",userId:"user-a",role:"member"},{organizationId:"org-a",userId:"user-a"},"project:delete"),/organization permission/);
  assert.throws(()=>assertMembershipAuthorizes({organizationId:"org-a",userId:"user-a",role:"admin"},{organizationId:"org-a",userId:"user-a"},"ownership:transfer"),/organization permission/);
 });
+test("agent permissions split reads from management",()=>{
+ assert.equal(hasOrganizationPermission("owner","agent:manage"),true);
+ assert.equal(hasOrganizationPermission("admin","agent:manage"),true);
+ assert.equal(hasOrganizationPermission("member","agent:manage"),false);
+ assert.equal(hasOrganizationPermission("member","agent:read"),true);
+ assert.throws(()=>assertOrganizationPermission("member","agent:manage"),/Forbidden/);
+});

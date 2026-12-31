@@ -1,6 +1,6 @@
 # Database Schema — Initial Implemented Foundation
 
-PostgreSQL is the source of truth. Versioned migrations are in `migrations/` (`0001` identity/tenancy/projects, `0002` local auth sessions, `0003` auth rate limits, `0004` organization owner guard, `0005` organization member read policy, `0006` AI usage events). Apply them with `npm run db:migrate` after configuring `MIGRATION_DATABASE_URL` (and `DATABASE_URL` for the runtime pool).
+PostgreSQL is the source of truth. Versioned migrations are in `migrations/` (`0001` identity/tenancy/projects, `0002` local auth sessions, `0003` auth rate limits, `0004` organization owner guard, `0005` organization member read policy, `0006` AI usage events, `0007` agent definitions). Apply them with `npm run db:migrate` after configuring `MIGRATION_DATABASE_URL` (and `DATABASE_URL` for the runtime pool).
 
 ## Tables
 - `users`: internal identity principals; email uniqueness is case-insensitive.
@@ -13,13 +13,14 @@ PostgreSQL is the source of truth. Versioned migrations are in `migrations/` (`0
 - `auth_sessions`: server-side session validation/revocation records.
 - `auth_rate_limits`: fixed-window login/registration rate-limit counters keyed by sha256 hash.
 - `ai_usage_events`: tenant/project/actor-scoped AI request metering (provider, model, status `completed`/`failed`/`cancelled`, token counts, duration); metadata only, never prompts or file contents.
+- `agent_definitions` (`0007`): tenant-scoped agent records (name unique per organization, description, system prompt, status `draft`/`active`/`archived`, tool allowlist of at most 16 catalog tool IDs, optional model); rows are tenant-isolated under forced RLS and managed only through authorized tenant transactions with `agent:read`/`agent:manage` permissions.
 
 ## Ownership invariant
 - `organization_memberships_require_owner` is a deferred constraint trigger enforcing that every existing organization has at least one `active` owner at transaction commit. It allows atomic two-step ownership transfer and organization cascade deletion.
 - Membership store operations lock the organization row (`FOR UPDATE`) to serialize management changes and reject direct owner removal/demotion; ownership changes go through `transferOrganizationOwnership`.
 
 ## Tenant isolation
-RLS is enabled and forced on organizations, memberships, projects, project_files, audit_logs and ai_usage_events. Policies read transaction-local settings:
+RLS is enabled and forced on organizations, memberships, projects, project_files, audit_logs, ai_usage_events and agent_definitions. Policies read transaction-local settings:
 - `app.current_user_id` allows the current user to discover only their own membership rows, and (via `organizations_member_read` added in `0005`) to read organizations where they hold an active membership without setting tenant context.
 - `app.current_organization_id` scopes tenant records and tenant writes.
 

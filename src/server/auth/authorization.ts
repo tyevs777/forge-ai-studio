@@ -1,9 +1,9 @@
 export type OrganizationRole="owner"|"admin"|"member";
-export type OrganizationAction="organization:read"|"organization:update"|"organization:delete"|"membership:manage"|"ownership:transfer"|"project:read"|"project:create"|"project:update"|"project:delete"|"ai:chat";
+export type OrganizationAction="organization:read"|"organization:update"|"organization:delete"|"membership:manage"|"ownership:transfer"|"project:read"|"project:create"|"project:update"|"project:delete"|"ai:chat"|"agent:read"|"agent:manage";
 const permissions:Record<OrganizationRole,ReadonlySet<OrganizationAction>>={
- owner:new Set(["organization:read","organization:update","organization:delete","membership:manage","ownership:transfer","project:read","project:create","project:update","project:delete","ai:chat"]),
- admin:new Set(["organization:read","organization:update","membership:manage","project:read","project:create","project:update","project:delete","ai:chat"]),
- member:new Set(["organization:read","project:read","project:create","project:update","ai:chat"]),
+ owner:new Set(["organization:read","organization:update","organization:delete","membership:manage","ownership:transfer","project:read","project:create","project:update","project:delete","ai:chat","agent:read","agent:manage"]),
+ admin:new Set(["organization:read","organization:update","membership:manage","project:read","project:create","project:update","project:delete","ai:chat","agent:read","agent:manage"]),
+ member:new Set(["organization:read","project:read","project:create","project:update","ai:chat","agent:read"]),
 };
 export type OrganizationMembership={organizationId:string;userId:string;role:OrganizationRole};
 export function hasOrganizationPermission(role:OrganizationRole,action:OrganizationAction):boolean{return permissions[role].has(action);}

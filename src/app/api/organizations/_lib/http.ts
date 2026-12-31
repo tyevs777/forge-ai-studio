@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getAuthenticatedPrincipal, type AuthenticatedPrincipal } from "@/server/auth/provider";
 import type { OrganizationMember, OrganizationSummary, UserOrganization } from "@/server/organizations/membership-service";
+import type { AgentDefinitionRecord } from "@/server/agents/agent-service";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store" };
 
@@ -40,7 +41,22 @@ export function serializeMember(member: OrganizationMember) {
   };
 }
 
-const CONFLICT_PATTERN = /already in use|already a member|already the owner|already an owner|Cannot (?:change|remove)/i;
+export function serializeAgent(agent: AgentDefinitionRecord) {
+  return {
+    id: agent.id,
+    name: agent.name,
+    description: agent.description,
+    systemPrompt: agent.systemPrompt,
+    status: agent.status,
+    toolAllowlist: agent.toolAllowlist,
+    model: agent.model,
+    createdBy: agent.createdBy,
+    createdAt: agent.createdAt.toISOString(),
+    updatedAt: agent.updatedAt.toISOString(),
+  };
+}
+
+const CONFLICT_PATTERN = /already in use|already a member|already the owner|already an owner|already exists|Cannot (?:change|remove)/i;
 const NOT_FOUND_PATTERN = /not found|does not exist|no active user/i;
 
 export function handleOrganizationError(error: unknown): Response {
