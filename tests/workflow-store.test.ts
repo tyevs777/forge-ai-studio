@@ -79,7 +79,7 @@ test("claim atomically leases a ready job using SKIP LOCKED", async () => {
   const db = fakeDb((sql, values) => {
     assert.match(sql, /FOR UPDATE SKIP LOCKED/);
     assert.match(sql, /lease_expires_at = now\(\) \+ make_interval/);
-    assert.deepEqual(values, ["worker-1", 90]);
+    assert.deepEqual(values, ["worker-1", 90, null]);
     return { rows: [{ ...job, status: "running", locked_by: "worker-1" }] };
   });
   const result = await claimWorkflowJob(db, "worker-1", 90);
@@ -110,4 +110,26 @@ test("recovery expires worker leases and terminally fails exhausted jobs", async
     return { rowCount: 3 };
   });
   assert.equal(await recoverAbandonedWorkflowJobs(db), 3);
+});
+
+test("claim restricts work to registered job kinds", async () => {
+  const db = fakeDb((sql, values) => {
+    assert.match(sql, /kind = ANY\(\$3::text\[\]\)/);
+    assert.deepEqual(values, ["worker-1", 60, ["repository.health"]]);
+    return { rows: [] };
+  });
+  assert.equal(
+    await claimWorkflowJob(db, "worker-1", 60, ["repository.health"]),
+    null,
+  );
+});
+
+test("claim does not query when no handlers are registered", async () => {
+  let called = false;
+  const db = fakeDb(() => {
+    called = true;
+    return { rows: [] };
+  });
+  assert.equal(await claimWorkflowJob(db, "worker-1", 60, []), null);
+  assert.equal(called, false);
 });
