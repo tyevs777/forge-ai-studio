@@ -13,29 +13,32 @@ An all-in-one AI development platform for professional developers and nontechnic
 - Rust host manager and Firecracker microVMs on Linux/KVM are planned; Windows remains the operator workstation. Hyper-V/VBS and WSL2 nested KVM are available for early validation, but a standalone Linux host path is still required for production-like work. Terminal, preview and Git integration in Code Studio are blocked on the sandbox track.
 
 ## Getting started
-1. Install Node.js and Docker Desktop with Compose support.
+1. Install Node.js 22.
 2. Run `npm ci`.
 3. Copy `.env.example` to `.env` and replace all placeholders with strong, distinct secrets.
 4. Generate `AUTH_SECRET` using `npx auth secret`.
-5. Start PostgreSQL with `docker compose up -d`.
+5. Start the local E2B Embed stack in Ubuntu WSL2 (Docker Desktop is stopped on this workstation):
+   `wsl.exe -d Ubuntu -- docker compose --env-file /opt/e2b-embed/.env -f /opt/e2b-runtime/embed/compose/compose.yaml -f /opt/e2b-embed/compose.override.yaml up -d --wait`
 6. Apply schema migrations with `npm run db:migrate`.
 7. Start Forge with `npm run dev`.
 8. Create an account at `/register`, then sign in at `/login`.
 9. Open `/` for the workspace or `/studio` for Code Studio; project file bodies are stored under `.data/object-storage` unless `OBJECT_STORAGE_DIR` is set.
 
-The compose configuration binds PostgreSQL to localhost on host port **55432** (container port 5432). The non-default host port avoids conflicts with the local Windows PostgreSQL services. It creates a dedicated non-superuser runtime role. Migrations use a separate owner connection. Never use the migration credentials for application traffic.
+This workstation's E2B Embed PostgreSQL is shared by the E2B stack and Forge as separate databases and roles; Forge connects through `127.0.0.1:55433`. E2B runs inside Ubuntu WSL2, uses the existing Docker Engine, disables usage reporting, and is capped at one sandbox. WSL has auto-stopped after about 75 seconds idle despite the configured timeout; a detached `wsl.exe -d Ubuntu -- sleep infinity` client currently keeps it active, but this workaround ends on Windows restart or `wsl.exe --shutdown` (DEV-002). Its local setup and caveats are recorded in `docs/sandbox/HOST_SETUP.md`. To stop the stack without deleting data, run the same Compose command with `down` instead of `up -d --wait`; never use `down -v` for routine shutdown.
 
 ## Local database and pgAdmin 4
-- Docker Compose starts `forge-ai-studio-postgres` (`postgres:17-alpine`) with a named volume and healthcheck. All migrations (`0001`–`0006`) are applied locally; `forge_app` is non-superuser without `BYPASSRLS`, and `forge_migrator` owns the schema.
-- Local Windows PostgreSQL 19 is installed separately and listens on port **5433** (the older local PostgreSQL 17 service listens on **5432**). The repository uses the Docker instance on **55432** by default so the local services do not collide.
-- To inspect the Docker database in pgAdmin 4, add a server with host `127.0.0.1`, port `55432`, maintenance database `forge_ai_studio`, and username `forge_app` for application-style access or `forge_migrator` for migrations. Use the matching password from `.env` (`FORGE_APP_PASSWORD` or `POSTGRES_PASSWORD`); loopback SSL is not required. Do not commit `.env`.
-- Useful checks: `docker compose ps`, `docker compose logs postgres`, `npm run db:migrate`, `npm run db:ensure-runtime-role`, and `npm run db:cleanup-auth`.
+- E2B Compose runs PostgreSQL 18.7; Forge uses a separate `forge_ai_studio` database with `forge_migrator` for migrations and least-privileged `forge_app` for runtime traffic. Migrations `0001`–`0007` are applied locally. Never use migration credentials for application traffic.
+- Windows PostgreSQL services remain separate on ports **5432** and **5433**. E2B PostgreSQL is exposed to Windows only on loopback port **55433**.
+- To inspect the Forge database in pgAdmin 4, connect to host `127.0.0.1`, port `55433`, database `forge_ai_studio`, using `forge_app` for application-style access or `forge_migrator` for migrations. Use the corresponding Forge credentials from `.env`; loopback SSL is not required. Do not commit `.env`.
+- The repository's PostgreSQL 17 container is an optional fallback under the `standalone-db` Compose profile, bound to `127.0.0.1:55432`. Start it with `docker compose --profile standalone-db up -d` only when deliberately choosing that database, and update both database URLs in `.env` accordingly. The default Compose invocation selects no database; this fallback does not reuse the preserved Docker Desktop volume.
+- Database integration fixtures require an administrator that can seed/clean across forced RLS. Set `TEST_ADMIN_DATABASE_URL` to a private test-only administrator connection when the migration role cannot bypass RLS; CI can continue to fall back to its migration connection. Runtime assertions always use `forge_app`.
+- Useful checks: `wsl.exe -d Ubuntu -- docker ps`, `npm run db:migrate`, `npm run db:ensure-runtime-role`, `npm run test:integration`, and `npm run db:cleanup-auth`.
 
 ## Validation
 - `npm run lint`
 - `npm run typecheck`
 - `npm test`
-- `npm run test:integration` (requires the Docker PostgreSQL database and `.env`; run `npm run db:ensure-runtime-role` first on existing volumes)
+- `npm run test:integration` (requires E2B PostgreSQL and `.env`; set private `TEST_ADMIN_DATABASE_URL` when the migration role cannot bypass forced RLS)
 - `npm run build`
 
 ## Documentation

@@ -22,7 +22,7 @@ if (!runtimeUrl || !migrationUrl) {
   throw new Error("Set DATABASE_URL and MIGRATION_DATABASE_URL to run database integration tests.");
 }
 
-const adminPool = new Pool({ connectionString: migrationUrl, max: 3, application_name: "forge-ai-studio-org-lifecycle-admin" });
+const adminPool = new Pool({ connectionString: process.env.TEST_ADMIN_DATABASE_URL || migrationUrl, max: 3, application_name: "forge-ai-studio-org-lifecycle-admin" });
 const runtimePool = new Pool({ connectionString: runtimeUrl, max: 4, application_name: "forge-ai-studio-org-lifecycle-runtime" });
 
 const suffix = randomUUID();

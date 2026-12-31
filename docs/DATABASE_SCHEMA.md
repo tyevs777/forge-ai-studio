@@ -32,11 +32,11 @@ The application database role must not be a superuser, table owner or have BYPAS
 The migration runner serializes concurrent runs with a PostgreSQL advisory lock and records SHA-256 checksums. Applied migrations are immutable; create a new numbered migration for changes. Migrations are transactional.
 
 ## Local verification (2026-12-31)
-- Docker Compose runs `postgres:17-alpine` as `forge-ai-studio-postgres` on `127.0.0.1:55432` with migration owner `forge_migrator` and runtime role `forge_app` created by `docker/postgres/init/01-create-runtime-role.sh`.
-- Migrations `0001`–`0006` are applied; rerunning `npm run db:migrate` reports `SKIP` for each with checksum verification.
+- Default workstation development uses E2B Embed PostgreSQL 18.7 in Ubuntu WSL2, exposed to Windows on `127.0.0.1:55433`; Forge uses its own `forge_ai_studio` database and distinct `forge_migrator` and runtime `forge_app` roles.
+- Migrations `0001`–`0007` are applied; rerunning `npm run db:migrate` reports `SKIP` for each with checksum verification. CI remains on PostgreSQL 17.
 - `forge_app` connects over TCP and is not a superuser and has no `BYPASSRLS`; querying `organizations` without user or tenant context returns 0 rows.
-- Local Windows PostgreSQL 19 (port `5433`) and pgAdmin 4 are installed separately; the repository database remains the Docker instance on `55432`.
-- Current DB integration suite: 36 verified tests plus 4 written agent-definition tests (`tests/integration/agent-definitions.test.ts`) that are pending until Docker is running again; the expected total once executed is 40 (`npm run test:integration`).
+- The 40-test integration suite passes against PostgreSQL 18.7. Because local `forge_migrator` cannot bypass forced RLS, set `TEST_ADMIN_DATABASE_URL` to a private test-only fixture administrator when running the suite; runtime assertions still connect as `forge_app`.
+- Windows PostgreSQL services remain on ports `5432` and `5433`; pgAdmin connects to Forge's E2B database on `127.0.0.1:55433`. The repository's PostgreSQL 17 service is optional under the `standalone-db` Compose profile on port `55432`.
 
 ## Current limitations
 An automated end-to-end live auth flow and live HTTP route tests have not been added yet. Organization lifecycle, project CRUD, file-content and AI chat routes exist under `/api/organizations` and `/api/projects`; membership/ownership management is API-only (no browser UI) and pending invitation tokens are not implemented. `ai_usage_events` has no read/query API yet. Project-file rows store metadata only; UTF-8 text file bodies live in local object storage (`OBJECT_STORAGE_DIR`, default `.data/object-storage`) and are verified by SHA-256 on read. Deleting a project/organization cascades metadata rows and removes object blobs best-effort via `blob-cleanup-ops.ts`; failed blob deletes/crashes can leave orphans without a background sweep.

@@ -13,13 +13,14 @@ The repository is the source of truth. Before changing code, read README.md, doc
 ## Commands and test layout
 - `npm test` runs two suites: Node's test runner on `tests/*.test.ts` (`tsx --test`) and Vitest on `src/**/*.test.{ts,tsx}` (jsdom, setup in `vitest.setup.ts`). Both must pass. Component tests stub `fetch` (see `src/app/studio/code-studio-client.test.tsx`).
 - Focused runs: `npx tsx --test tests/authorization.test.ts` or `npx vitest run src/app/workspace-client.test.tsx`.
-- DB integration tests: `npm run test:integration` (needs running PostgreSQL and `.env`; uses migrator for seed/cleanup and `forge_app` for assertions). CI runs them; keep them separate from `npm test`.
+- DB integration tests: `npm run test:integration` (needs running PostgreSQL and `.env`; uses `TEST_ADMIN_DATABASE_URL` for fixture setup/cleanup when provided, otherwise `MIGRATION_DATABASE_URL`, and `forge_app` for runtime assertions). CI runs them; keep them separate from `npm test`.
 - No formatter or typecheck-before-lint script; ESLint config is `eslint.config.mjs`. CI runs on Node 22.
 - Windows PowerShell: if `npm.ps1` is blocked by execution policy, use `npm.cmd` or `cmd /c "npm ..."`.
 - Server modules import `"server-only"` and read `process.env` at module load; Node tests cover only pure modules (schemas, authz). There are no API/e2e tests yet.
 
 ## Database and migrations
-- Local DB is Docker Compose `forge-ai-studio-postgres` (`postgres:17-alpine`) bound to `127.0.0.1:55432`; host ports 5432/5433 belong to unrelated local PostgreSQL services. Start with `docker compose up -d`, migrate with `npm run db:migrate`.
+- Default workstation DB is E2B Embed PostgreSQL 18.7 in Ubuntu WSL2, reachable at `127.0.0.1:55433`; use the pinned stack in `docs/sandbox/HOST_SETUP.md`. The repository's PostgreSQL 17 service is optional under the `standalone-db` Compose profile at `127.0.0.1:55432`; do not start it as a second DB by default. CI continues to use PostgreSQL 17.
+- The local E2B `forge_migrator` is deliberately non-superuser; set the optional private `TEST_ADMIN_DATABASE_URL` to the E2B `postgres` superuser when running integration tests that must seed/clean fixtures across forced RLS. Keep `MIGRATION_DATABASE_URL` pointed at `forge_migrator` for schema migration.
 - Two roles: `forge_migrator` (`MIGRATION_DATABASE_URL`, owns schema) and `forge_app` (`DATABASE_URL`, non-superuser, no `BYPASSRLS`). Never use migration credentials for application traffic.
 - Migration runner (`scripts/db/migrate.ts`) records SHA-256 checksums; editing an already-applied `.sql` file makes it fail. Add new files matching `^\d+_[a-z0-9_-]+\.sql$`.
 - Tenant data must go through `withAuthorizedTenantTransaction(userId, organizationId, action, ...)` (or `authorizeOrganizationAction` first), which verifies active membership and role inside the transaction before setting tenant context. Do not call raw `withTenantTransaction` from routes (only bootstrap paths like organization creation use it); RLS trusts the context settings and does not verify membership itself. Default behavior without tenant context is deny/empty under RLS.

@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-31 — Local E2B Embed development stack and Forge database
+- Started the official E2B Embed Compose stack in Ubuntu WSL2 Docker Engine from pinned runtime commit `d0d46c7cffcc5013c89db5dbf5cb31385023891b`; the base template and official sandbox smoke test passed, reaching sandbox port 8080 through `http://127.0.0.1:3002`.
+- Configured the local stack for $0 incremental spend: usage reporting disabled, 512 hugepages (1 GiB), NBD pool size 4, and one sandbox per node. Docker Desktop is stopped; its original Forge container and volume are preserved.
+- Restored Forge into a separate `forge_ai_studio` database on E2B PostgreSQL 18.7, with distinct non-superuser `forge_migrator` and least-privileged `forge_app` roles. Migrations `0001`–`0007` are verified; runtime-role validation and all 40 PostgreSQL integration tests pass. Integration tests now accept a separate optional `TEST_ADMIN_DATABASE_URL` for fixtures that seed/clean across forced RLS; the test-only BYPASSRLS role used for verification was removed afterward.
+- Updated `db:ensure-runtime-role` so a non-superuser migration role verifies the existing app role is least-privileged and fails explicitly if it is elevated, while a superuser can enforce the safe attributes.
+- Added the `standalone-db` Compose profile so the repository's PostgreSQL 17 container is opt-in rather than an accidental second database; updated setup and handoff documentation.
+- Configured WSL2 for a 12 GB memory cap and attempted a 24-hour idle timeout; the memory cap is effective, but WSL 3.0.5 still stopped Ubuntu and closed the database port after about 75 seconds idle (tracked as DEV-002). A detached WSL client is active as a temporary keepalive for this handoff; it does not persist across Windows restart or explicit shutdown. WSL2/E2B success is development evidence only and does not satisfy the Firecracker jailer or privileged isolation roadmap gates.
+
+## 2026-12-31 — E2B Embed read-only assessment
+- Confirmed E2B Embed is a self-hosted, open-source Firecracker platform, but its privileged one-host Compose deployment changes host kernel/network settings and has substantially higher memory/disk requirements than the current WSL2 setup can safely assume.
+- Recorded that Embed carries its own Firecracker/runtime pins and unauthenticated host-only control endpoint; it is not a drop-in for the existing Rust host-manager foundation. That initial recommendation was superseded by the local WSL2 PoC above; the production-host caveat remains.
+
+## 2026-12-31 — Zero-cost development requirement
+- Recorded the requirement that development, sandbox iteration and verification use local/open-source services on existing hardware with no incremental paid provider, compute, API or CI spend; promotional credits do not qualify.
+- The self-hosted E2B Embed PoC now runs locally; paid E2B/Daytona services are not part of the development path.
+
+## 2026-12-31 — Phase 6 kickoff: static web starter
+- Added a deterministic static web starter to empty Code Studio projects. It creates editable HTML, CSS and JavaScript files through the existing project-file API, only after confirming the project is empty; it never runs or previews generated code.
+- Added template and component coverage for asset references, empty-project gating, non-overwrite behavior and partial file conflicts.
+- Confirmed E2B PostgreSQL 18.7 is healthy, verified migration `0007_agent_definitions.sql`, and passed all 40 database integration tests. Rust host-manager workspace tests pass (13 tests).
+- Verification: `npm run lint`, `npm run typecheck`, `npm test` (46 Node + 22 Vitest tests), `npm run build`, `npm run db:migrate`, `npm run test:integration`, and `cargo test --workspace`.
+- Docker remains for development, CI dependencies and trusted control-plane services; Firecracker remains the isolation boundary for untrusted tenant execution.
+
 ## 2026-12-31 — Docs and handoff alignment after Phase 5 push
 - Rebased the agent-slice commits onto the remote Phase 2 work (Rust host-manager, pinned Firecracker v1.19.0, staged guest boot, S2/S3 foundations) and pushed `main` (`4a506df..0a8c78d`), resolving one `docs/roadmap/CHANGELOG.md` conflict by keeping both entries.
 - Aligned all handoff docs with the merged state: `TODO.md` (IDE-002/IDE-003 blockers now name jailer validation and S3 privileged execution; hardware note reflects verified `/dev/kvm` access, pinned Firecracker, the booted guest and the current Docker/WSL shutdown), `CURRENT_STATE.md` (46 Node + 17 Vitest local results, `0007` pending application, Docker stopped, CI runs for `1737c6c`/`0a8c78d` unchecked), `NEXT_STEPS.md`, `KNOWN_ISSUES.md` (coverage counts and pending 4-test integration file), `DATABASE_SCHEMA.md` (expected 40-test integration suite) and `AI_HANDOFF_PROMPT.md` (snapshot, verification commands and refreshed immediate priorities).

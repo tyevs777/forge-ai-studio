@@ -193,6 +193,107 @@ describe("CodeStudioClient", () => {
     expect(screen.queryByLabelText("File content")).not.toBeInTheDocument();
   });
 
+  it("creates a static starter only after confirming the project is empty", async () => {
+    const user = userEvent.setup();
+    const createdPaths: string[] = [];
+    stubFetch(({ url, method, body }) => {
+      if (url === "/api/organizations" && method === "GET") {
+        return { body: { organizations: [organization] } };
+      }
+      if (url === "/api/projects?organizationId=org-1" && method === "GET") {
+        return { body: { projects: [project] } };
+      }
+      if (url === "/api/projects/project-1/files?organizationId=org-1" && method === "GET") {
+        return { body: { files: [] } };
+      }
+      if (url === "/api/projects/project-1/files" && method === "POST") {
+        const payload = body as { path: string; content: string };
+        createdPaths.push(payload.path);
+        expect(payload.content.length).toBeGreaterThan(0);
+        return {
+          status: 201,
+          body: {
+            file: {
+              ...file,
+              id: `file-${createdPaths.length}`,
+              path: payload.path,
+              contentSha256: String(createdPaths.length).repeat(64).slice(0, 64),
+              sizeBytes: new TextEncoder().encode(payload.content).byteLength,
+            },
+          },
+        };
+      }
+      return undefined;
+    });
+
+    render(<CodeStudioClient />);
+
+    await user.click(await screen.findByRole("button", { name: "Create static web starter" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Created static web starter app. Code has not been run.",
+    );
+    expect(createdPaths).toEqual(["index.html", "styles.css", "app.js"]);
+    expect(screen.getByRole("button", { name: "index.html" })).toBeInTheDocument();
+    expect((screen.getByLabelText("File content") as HTMLTextAreaElement).value).toContain("<!doctype html>");
+  });
+
+  it("does not offer the starter for a project with existing files", async () => {
+    stubFetch(({ url, method }) => {
+      if (url === "/api/organizations" && method === "GET") {
+        return { body: { organizations: [organization] } };
+      }
+      if (url === "/api/projects?organizationId=org-1" && method === "GET") {
+        return { body: { projects: [project] } };
+      }
+      if (url === "/api/projects/project-1/files?organizationId=org-1" && method === "GET") {
+        return { body: { files: [file] } };
+      }
+      return undefined;
+    });
+
+    render(<CodeStudioClient />);
+
+    await screen.findByRole("button", { name: "src/index.ts" });
+    expect(screen.queryByRole("button", { name: "Create static web starter" })).not.toBeInTheDocument();
+  });
+
+  it("reports a partial starter when a later file conflicts", async () => {
+    const user = userEvent.setup();
+    const createdPaths: string[] = [];
+    stubFetch(({ url, method, body }) => {
+      if (url === "/api/organizations" && method === "GET") {
+        return { body: { organizations: [organization] } };
+      }
+      if (url === "/api/projects?organizationId=org-1" && method === "GET") {
+        return { body: { projects: [project] } };
+      }
+      if (url === "/api/projects/project-1/files?organizationId=org-1" && method === "GET") {
+        return { body: { files: [] } };
+      }
+      if (url === "/api/projects/project-1/files" && method === "POST") {
+        const payload = body as { path: string };
+        if (payload.path === "styles.css") {
+          return { status: 409, body: { error: "File already exists." } };
+        }
+        createdPaths.push(payload.path);
+        return { status: 201, body: { file: { ...file, path: payload.path } } };
+      }
+      return undefined;
+    });
+
+    render(<CodeStudioClient />);
+
+    await user.click(await screen.findByRole("button", { name: "Create static web starter" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Created 1 of 3 starter files. Use Explorer to keep or remove them before resolving the conflict.",
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("File already exists.");
+    expect(createdPaths).toEqual(["index.html"]);
+    expect(screen.getByRole("button", { name: "index.html" })).toBeInTheDocument();
+  });
+
   it("shows server errors when loading organizations fails", async () => {
     vi.stubGlobal(
       "fetch",

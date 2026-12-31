@@ -1,5 +1,7 @@
 services:
   postgres:
+    profiles:
+      - standalone-db
     image: postgres:17-alpine
     container_name: forge-ai-studio-postgres
     restart: unless-stopped

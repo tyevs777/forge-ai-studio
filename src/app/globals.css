@@ -783,6 +783,42 @@ a {
   font-size: 12px;
 }
 
+.app-starter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(100%, 420px);
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfbf9;
+}
+
+.app-starter strong {
+  color: var(--foreground);
+  font-size: 13px;
+}
+
+.app-starter p {
+  max-width: 360px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.app-starter button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.app-starter button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .editor-footer {
   display: flex;
   justify-content: space-between;

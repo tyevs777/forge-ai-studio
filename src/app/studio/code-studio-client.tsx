@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AiChatPanel } from "./ai-chat-panel";
+import { STATIC_WEB_STARTER_FILES } from "./static-web-starter";
 
 export const MAX_FILE_CONTENT_BYTES = 512 * 1024;
 
@@ -90,6 +91,8 @@ export function CodeStudioClient() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [files, setFiles] = useState<ProjectFile[]>([]);
+  const [filesLoaded, setFilesLoaded] = useState(false);
+  const [isCreatingStarter, setIsCreatingStarter] = useState(false);
   const [selectedFileId, setSelectedFileId] = useState<string | null>(null);
   const [loadedSha, setLoadedSha] = useState("");
   const [content, setContent] = useState("");
@@ -165,9 +168,11 @@ export function CodeStudioClient() {
       .then((data) => {
         if (cancelled) return;
         setFiles(sortFiles(data.files));
+        setFilesLoaded(true);
       })
       .catch((loadError: unknown) => {
         if (cancelled) return;
+        setFilesLoaded(false);
         setError(errorMessage(loadError));
       });
     return () => {
@@ -181,6 +186,7 @@ export function CodeStudioClient() {
     setProjects([]);
     setSelectedProjectId("");
     setFiles([]);
+    setFilesLoaded(false);
     resetEditor();
     setSelectedOrgId(organizationId);
   }
@@ -189,6 +195,7 @@ export function CodeStudioClient() {
     setStatus("");
     setError("");
     setFiles([]);
+    setFilesLoaded(false);
     resetEditor();
     setSelectedProjectId(projectId);
   }
@@ -243,6 +250,7 @@ export function CodeStudioClient() {
       setProjectDescription("");
       setStatus("Project created.");
       setFiles([]);
+      setFilesLoaded(false);
       resetEditor();
       setSelectedProjectId(data.project.id);
     } catch (createError) {
@@ -258,6 +266,7 @@ export function CodeStudioClient() {
       setError("File path is required.");
       return;
     }
+
     setStatus("");
     setError("");
     try {
@@ -277,6 +286,50 @@ export function CodeStudioClient() {
       setStatus(`Created ${data.file.path}.`);
     } catch (createError) {
       setError(errorMessage(createError));
+    }
+  }
+
+  async function createStaticStarter() {
+    if (!selectedOrgId || !selectedProjectId || !filesLoaded || files.length > 0 || isCreatingStarter) return;
+    setStatus("");
+    setError("");
+    setIsCreatingStarter(true);
+    const created: ProjectFile[] = [];
+    try {
+      for (const starter of STATIC_WEB_STARTER_FILES) {
+        const data = await requestJson<{ file: ProjectFile }>(
+          `/api/projects/${encodeURIComponent(selectedProjectId)}/files`,
+          {
+            method: "POST",
+            body: JSON.stringify({
+              organizationId: selectedOrgId,
+              path: starter.path,
+              content: starter.content,
+            }),
+          },
+        );
+        created.push(data.file);
+      }
+      setFiles(sortFiles(created));
+      const firstFile = created[0];
+      const firstStarter = STATIC_WEB_STARTER_FILES.find((starter) => starter.path === firstFile.path);
+      if (firstStarter) {
+        setSelectedFileId(firstFile.id);
+        setContent(firstStarter.content);
+        setSavedContent(firstStarter.content);
+        setLoadedSha(firstFile.contentSha256);
+      }
+      setStatus("Created static web starter app. Code has not been run.");
+    } catch (createError) {
+      if (created.length > 0) {
+        setFiles(sortFiles(created));
+        setStatus(
+          `Created ${created.length} of ${STATIC_WEB_STARTER_FILES.length} starter files. Use Explorer to keep or remove them before resolving the conflict.`,
+        );
+      }
+      setError(errorMessage(createError));
+    } finally {
+      setIsCreatingStarter(false);
     }
   }
 
@@ -398,6 +451,7 @@ export function CodeStudioClient() {
               <select
                 aria-label="Organization"
                 value={selectedOrgId}
+                disabled={isCreatingStarter}
                 onChange={(event) => handleOrganizationChange(event.target.value)}
               >
                 {organizations.map((organization) => (
@@ -412,7 +466,7 @@ export function CodeStudioClient() {
               <select
                 aria-label="Project"
                 value={selectedProjectId}
-                disabled={projects.length === 0}
+                disabled={projects.length === 0 || isCreatingStarter}
                 onChange={(event) => handleProjectChange(event.target.value)}
               >
                 {projects.length === 0 ? (
@@ -494,10 +548,11 @@ export function CodeStudioClient() {
                     id="new-file-path"
                     value={newFilePath}
                     maxLength={1024}
+                    disabled={isCreatingStarter}
                     onChange={(event) => setNewFilePath(event.target.value)}
                     placeholder="src/index.ts"
                   />
-                  <button type="submit">Create file</button>
+                  <button type="submit" disabled={isCreatingStarter}>Create file</button>
                 </form>
               </aside>
 
@@ -530,6 +585,20 @@ export function CodeStudioClient() {
                   <div className="editor-empty">
                     <p>Select a file from the explorer or create a new one.</p>
                     <span>Text files up to 512 KB are stored in project object storage and indexed in PostgreSQL.</span>
+                    {filesLoaded && files.length === 0 && (
+                      <div className="app-starter" aria-busy={isCreatingStarter}>
+                        <strong>Start with a static web app</strong>
+                        <p>Creates editable HTML, CSS and JavaScript files. It does not run or preview code.</p>
+                        <button
+                          className="studio-primary"
+                          type="button"
+                          disabled={isCreatingStarter}
+                          onClick={() => void createStaticStarter()}
+                        >
+                          {isCreatingStarter ? "Creating starter…" : "Create static web starter"}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
                 <div className="editor-footer">
