@@ -12,7 +12,8 @@
     "test:integration": "tsx --test tests/integration/*.test.ts",
     "db:ensure-runtime-role": "tsx scripts/db/ensure-runtime-role.ts",
     "db:cleanup-auth": "tsx scripts/db/cleanup-auth.ts",
-    "db:migrate": "tsx scripts/db/migrate.ts"
+    "db:migrate": "tsx scripts/db/migrate.ts",
+    "worker:workflows": "tsx src/server/workflows/worker.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
