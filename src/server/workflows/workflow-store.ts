@@ -99,15 +99,21 @@ export async function claimWorkflowJob(
   db: Queryable,
   workerId: string,
   leaseSeconds = 60,
+  allowedKinds?: string[],
 ): Promise<WorkflowJob | null> {
   if (!workerId || workerId.length > 200) throw new Error("Workflow worker ID is invalid.");
   if (!Number.isInteger(leaseSeconds) || leaseSeconds < 5 || leaseSeconds > 3600) {
     throw new Error("Workflow lease must be between 5 and 3600 seconds.");
   }
+  if (allowedKinds?.some((kind) => !/^[a-z][a-z0-9_.-]{0,99}$/.test(kind))) {
+    throw new Error("Workflow allowed job kinds are invalid.");
+  }
+  if (allowedKinds?.length === 0) return null;
   const result = await db.query<WorkflowJob>(
     `WITH candidate AS (
        SELECT id FROM workflow_jobs
        WHERE status = 'queued' AND run_at <= now() AND attempts < max_attempts
+         AND ($3::text[] IS NULL OR kind = ANY($3::text[]))
        ORDER BY priority DESC, run_at ASC, created_at ASC
        FOR UPDATE SKIP LOCKED
        LIMIT 1
@@ -120,7 +126,7 @@ export async function claimWorkflowJob(
      FROM candidate
      WHERE job.id = candidate.id
      RETURNING job.*`,
-    [workerId, leaseSeconds],
+    [workerId, leaseSeconds, allowedKinds ?? null],
   );
   return result.rows[0] ?? null;
 }
