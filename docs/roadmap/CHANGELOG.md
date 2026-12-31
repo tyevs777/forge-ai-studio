@@ -11,6 +11,8 @@
 - Recorded host-path decision: WSL2 nested KVM only for validation, with snapshots as recovery evidence.
 - Added `storage-manager` with immutable-base/per-VM overlay preparation and cleanup, VM-ID validation, and 2 focused tests.
 - Added `network-manager` with per-VM namespace/TAP command interfaces, deterministic Linux interface names, VM-ID validation, and 2 focused tests.
+- Added reconciliation decisions and an authenticated internal provision/status API with resource-profile and idempotency validation.
+- Added S3 policy foundations: default-drop nftables rules, host/private-LAN blocking, authenticated preview target gating, resource bounds, audit events, cleanup/reconciliation tests and adversarial tests. Privileged S3 execution remains in progress.
 
 ## 2026-12-31 — Object-storage blob cleanup on project/organization deletion
 - Added `src/server/storage/blob-cleanup-ops.ts`: `deleteProjectWithBlobCleanup` and `deleteOrganizationWithBlobCleanup` collect project-file object keys inside an authorized tenant transaction under a row lock, delete metadata rows, then remove blobs best-effort after commit (cleanup failures leave orphans instead of failing committed deletion).

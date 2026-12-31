@@ -37,6 +37,8 @@ Next.js/React/TypeScript modular monolith; PostgreSQL; optional Redis; provider-
 - Rust host-manager foundations are now in `sandbox/host-manager`: a typed lifecycle state machine and private Unix-socket Firecracker API client. `cargo test --workspace` passes with 2 lifecycle tests.
 - S2-004 storage foundation is present: `storage-manager` validates VM IDs, prepares disposable per-VM rootfs overlays from immutable base images, and cleans them up. It passes 2 focused Rust tests.
 - S2-005 network foundation is present: `network-manager` defines per-VM namespace/TAP lifecycle commands and deterministic interface names. It passes 2 focused Rust tests; privileged namespace/TAP execution is not yet exercised.
+- S2-006 and S2-007 foundations are present: reconciliation decisions and an authenticated internal provision/status API with resource-profile validation and idempotency checks. They pass focused Rust tests; host execution/orchestration remains unimplemented.
+- S3 policy foundations are present: default-drop nftables generation, management/guest isolation policy, authenticated preview target gating, resource bounds, audit events, cleanup/reconciliation tests and adversarial input tests. S3 remains in progress because privileged host execution and end-to-end isolation are blocked by the WSL2-only validation environment.
 - Host-path decision recorded on 2026-12-31: WSL2 nested KVM only for validation, using snapshots for recovery. This does not establish a supported production-like Linux host.
 - The committed `docs/forge-ai-studio-docs-v1.2.zip` archive was removed.
 

@@ -26,17 +26,17 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
 - [x] S2-003 Firecracker Unix-socket client (DONE 2026-12-31; private Unix-socket GET/PUT client exists with timeout/error handling; workspace tests pass).
 - [x] S2-004 Storage manager/overlays (DONE 2026-12-31; `storage-manager` crate defines immutable-base/per-VM overlay interfaces, creates disposable local overlays through `cp --reflink=auto --sparse=always`, validates VM IDs, cleans up overlays, and passes 2 tests).
 - [x] S2-005 Network namespace/TAP manager (DONE 2026-12-31; `network-manager` crate defines per-VM namespace/TAP lifecycle commands, deterministic interface names within Linux limits, VM-ID validation, and 2 focused tests).
-- [ ] S2-006 Heartbeat and reconciliation.
-- [ ] S2-007 Internal provisioning API.
+- [x] S2-006 Heartbeat and reconciliation (DONE 2026-12-31; core reconciliation computes start/stop/destroy/quarantine decisions for desired-versus-observed records and passes 2 focused tests).
+- [x] S2-007 Internal provisioning API (DONE 2026-12-31; `host-manager-api` provides authenticated workload-identity checks, validated provision requests, idempotency-key validation, status storage, GET/POST handlers, and 3 tests).
 
 ## S3 — Security/operations
-- [ ] S3-001 Default-deny nftables.
-- [ ] S3-002 Block guest access to host/private LAN.
-- [ ] S3-003 Authenticated preview proxy.
-- [ ] S3-004 Resource quotas/disk-pressure guard.
-- [ ] S3-005 Logs, metrics and audit.
-- [ ] S3-006 Crash cleanup and backup recovery tests.
-- [ ] S3-007 Isolation/adversarial tests.
+- [ ] S3-001 Default-deny nftables (IN_PROGRESS; ruleset generation and unit coverage exist, but privileged nftables application is not yet exercised).
+- [ ] S3-002 Block guest access to host/private LAN (IN_PROGRESS; policy generation and unit coverage exist, but end-to-end namespace/egress isolation is blocked).
+- [ ] S3-003 Authenticated preview proxy (IN_PROGRESS; token and target gate exist with unit coverage, but proxy forwarding and ingress integration are not yet exercised).
+- [ ] S3-004 Resource quotas/disk-pressure guard (IN_PROGRESS; typed resource-profile bounds exist, but host cgroups/disk-pressure enforcement is not yet integrated).
+- [ ] S3-005 Logs, metrics and audit (IN_PROGRESS; typed audit events exist, but durable logging, metrics, and privileged-action audit integration are not implemented).
+- [ ] S3-006 Crash cleanup and backup recovery tests (IN_PROGRESS; local cleanup/reconciliation tests exist, but crash, restore, and backup-recovery tests remain blocked).
+- [ ] S3-007 Isolation/adversarial tests (IN_PROGRESS; input-policy tests exist, but privileged VM/tenant isolation tests are blocked).
 
 ## Product tracks
 - [x] P1-001 Next.js application shell (lint/typecheck/test/build pass).

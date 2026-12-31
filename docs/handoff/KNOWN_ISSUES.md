@@ -23,6 +23,8 @@
 - Jailer validation is blocked on WSL2: the jailed process has uid/gid 1000/991 and the jail contains a `kvm`-owned `/dev/kvm`, but opening KVM inside the jail returns Permission denied. Direct host Firecracker boot succeeds. A supported standalone Linux host is required for production-like jailer validation.
 - Storage overlays currently use local filesystem copies with `cp --reflink=auto --sparse=always`; they are not yet integrated with Firecracker lifecycle, quotas, image signing/provenance, or host reconciliation.
 - Network namespace/TAP manager code exists but privileged namespace/TAP execution and nftables policy are not yet exercised on WSL2 or a production-like host.
+- Internal provision/status API and reconciliation are typed/tested foundations only; they are not yet connected to durable orchestration or a real host.
+- S3 policy code and unit tests exist, but nftables application, preview proxy forwarding, storage cleanup, recovery, and isolation have not been exercised end-to-end on a supported standalone Linux/KVM host.
 - The chosen host path is WSL2 nested KVM only for validation, backed by snapshots. It is not a supported production-like Linux host.
 - Network addressing/router capabilities are unknown; backup target and retention policy are undecided.
 - Local project drafts are stored unencrypted in browser localStorage; they are device-local, persist independently of accounts, and are not organization-scoped.
