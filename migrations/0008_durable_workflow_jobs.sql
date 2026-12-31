@@ -13,14 +13,17 @@ CREATE TABLE workflow_jobs (
   idempotency_key text UNIQUE CHECK (idempotency_key IS NULL OR length(idempotency_key) BETWEEN 1 AND 200),
   locked_at timestamptz,
   heartbeat_at timestamptz,
+  lease_expires_at timestamptz,
   locked_by text,
   last_error text CHECK (last_error IS NULL OR length(last_error) <= 2000),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   completed_at timestamptz,
   CHECK (
-    (status = 'running' AND locked_at IS NOT NULL AND locked_by IS NOT NULL)
-    OR (status <> 'running' AND locked_at IS NULL AND locked_by IS NULL AND heartbeat_at IS NULL)
+    (status = 'running' AND locked_at IS NOT NULL AND heartbeat_at IS NOT NULL
+      AND lease_expires_at IS NOT NULL AND locked_by IS NOT NULL)
+    OR (status <> 'running' AND locked_at IS NULL AND heartbeat_at IS NULL
+      AND lease_expires_at IS NULL AND locked_by IS NULL)
   ),
   CHECK ((status IN ('succeeded', 'failed')) = (completed_at IS NOT NULL))
 );
@@ -29,7 +32,7 @@ CREATE INDEX workflow_jobs_ready_idx
   ON workflow_jobs(priority DESC, run_at ASC, created_at ASC)
   WHERE status = 'queued';
 CREATE INDEX workflow_jobs_lease_idx
-  ON workflow_jobs(heartbeat_at, locked_at)
+  ON workflow_jobs(lease_expires_at)
   WHERE status = 'running';
 CREATE INDEX workflow_jobs_kind_created_idx
   ON workflow_jobs(kind, created_at DESC);
