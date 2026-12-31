@@ -74,9 +74,9 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
   - [ ] Add server-side tool execution loop with per-tool permission checks.
   - [ ] Add agent management UI and conversation persistence.
 - [ ] WF-001 Durable workflow execution (IN_PROGRESS; first queue foundation committed on `feat/durable-workflow-queue`; full worker runtime and handlers remain open).
-  - [x] Add PostgreSQL `workflow_jobs` schema with idempotency, priorities, bounded attempts, status and lease constraints (migration `0008`; verification pending).
-  - [x] Add typed queue operations for enqueue, atomic claim, heartbeat, completion, retry/backoff and abandoned-lease recovery (`workflow-store.ts`; verification pending).
-  - [x] Add unit coverage for validation, idempotency, `SKIP LOCKED`, lease ownership, retry and recovery (`tests/workflow-store.test.ts`; verification pending).
+  - [ ] Add PostgreSQL `workflow_jobs` schema with idempotency, priorities, bounded attempts, status and lease constraints (migration `0008`; implemented, verification pending).
+  - [ ] Add typed queue operations for enqueue, atomic claim, heartbeat, completion, retry/backoff and abandoned-lease recovery (`workflow-store.ts`; implemented, verification pending).
+  - [ ] Add unit coverage for validation, idempotency, `SKIP LOCKED`, lease ownership, retry and recovery (`tests/workflow-store.test.ts`; implemented, verification pending).
   - [ ] Add a separately runnable worker process with graceful shutdown, bounded polling and handler registry.
   - [ ] Add task handlers for CI/build, repository health, agent continuation, queued work and research/improvement preparation.
   - [ ] Add recurring scheduling, operational metrics, dead-letter inspection and integration tests.
