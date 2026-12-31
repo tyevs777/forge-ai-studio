@@ -16,6 +16,7 @@ export interface WorkflowJob {
   idempotency_key: string | null;
   locked_at: Date | null;
   heartbeat_at: Date | null;
+  lease_expires_at: Date | null;
   locked_by: string | null;
   last_error: string | null;
   created_at: Date;
@@ -32,10 +33,7 @@ export interface EnqueueWorkflowJobInput {
   idempotencyKey?: string;
 }
 
-function validateJobInput(input: EnqueueWorkflowJobInput): {
-  payload: Record<string, unknown>;
-  payloadJson: string;
-} {
+function validateJobInput(input: EnqueueWorkflowJobInput): string {
   if (!/^[a-z][a-z0-9_.-]{0,99}$/.test(input.kind)) {
     throw new Error("Workflow job kind is invalid.");
   }
@@ -67,7 +65,7 @@ function validateJobInput(input: EnqueueWorkflowJobInput): {
       (input.idempotencyKey.length < 1 || input.idempotencyKey.length > 200)) {
     throw new Error("Workflow job idempotencyKey must be between 1 and 200 characters.");
   }
-  return { payload, payloadJson };
+  return payloadJson;
 }
 
 /** Insert once; reusing an idempotency key with different work is an error. */
@@ -75,7 +73,7 @@ export async function enqueueWorkflowJob(
   db: Queryable,
   input: EnqueueWorkflowJobInput,
 ): Promise<WorkflowJob> {
-  const { payloadJson } = validateJobInput(input);
+  const payloadJson = validateJobInput(input);
   const inserted = await db.query<WorkflowJob>(
     `INSERT INTO workflow_jobs(kind, payload, priority, run_at, max_attempts, idempotency_key)
      VALUES ($1, $2::jsonb, $3, COALESCE($4::timestamptz, now()), $5, $6)
@@ -86,14 +84,14 @@ export async function enqueueWorkflowJob(
   if (inserted.rows[0]) return inserted.rows[0];
   if (!input.idempotencyKey) throw new Error("Workflow job insert did not return a row.");
   const existing = await db.query<WorkflowJob>(
-    "SELECT * FROM workflow_jobs WHERE idempotency_key = $1",
-    [input.idempotencyKey],
+    `SELECT * FROM workflow_jobs
+     WHERE idempotency_key = $1 AND kind = $2 AND payload = $3::jsonb`,
+    [input.idempotencyKey, input.kind, payloadJson],
   );
-  const job = existing.rows[0];
-  if (!job || job.kind !== input.kind || JSON.stringify(job.payload) !== payloadJson) {
+  if (!existing.rows[0]) {
     throw new Error("Workflow job idempotency key was already used for different work.");
   }
-  return job;
+  return existing.rows[0];
 }
 
 /** Atomically lease one ready job; SKIP LOCKED allows multiple workers to poll safely. */
@@ -116,12 +114,13 @@ export async function claimWorkflowJob(
      )
      UPDATE workflow_jobs AS job
      SET status = 'running', attempts = job.attempts + 1,
-         locked_at = now(), heartbeat_at = now(), locked_by = $1,
-         updated_at = now(), completed_at = NULL
+         locked_at = now(), heartbeat_at = now(),
+         lease_expires_at = now() + make_interval(secs => $2::integer),
+         locked_by = $1, updated_at = now(), completed_at = NULL
      FROM candidate
      WHERE job.id = candidate.id
      RETURNING job.*`,
-    [workerId],
+    [workerId, leaseSeconds],
   );
   return result.rows[0] ?? null;
 }
@@ -131,11 +130,17 @@ export async function heartbeatWorkflowJob(
   db: Queryable,
   jobId: string,
   workerId: string,
+  leaseSeconds = 60,
 ): Promise<boolean> {
+  if (!Number.isInteger(leaseSeconds) || leaseSeconds < 5 || leaseSeconds > 3600) {
+    throw new Error("Workflow lease must be between 5 and 3600 seconds.");
+  }
   const result = await db.query(
-    `UPDATE workflow_jobs SET heartbeat_at = now(), updated_at = now()
+    `UPDATE workflow_jobs
+     SET heartbeat_at = now(), lease_expires_at = now() + make_interval(secs => $3::integer),
+         updated_at = now()
      WHERE id = $1 AND status = 'running' AND locked_by = $2`,
-    [jobId, workerId],
+    [jobId, workerId, leaseSeconds],
   );
   return (result.rowCount ?? 0) === 1;
 }
@@ -147,8 +152,9 @@ export async function completeWorkflowJob(
 ): Promise<boolean> {
   const result = await db.query(
     `UPDATE workflow_jobs
-     SET status = 'succeeded', locked_at = NULL, heartbeat_at = NULL, locked_by = NULL,
-         last_error = NULL, completed_at = now(), updated_at = now()
+     SET status = 'succeeded', locked_at = NULL, heartbeat_at = NULL,
+         lease_expires_at = NULL, locked_by = NULL, last_error = NULL,
+         completed_at = now(), updated_at = now()
      WHERE id = $1 AND status = 'running' AND locked_by = $2`,
     [jobId, workerId],
   );
@@ -173,7 +179,7 @@ export async function failWorkflowJob(
          run_at = CASE WHEN attempts < max_attempts
            THEN now() + make_interval(secs => LEAST($3::integer * (2 ^ LEAST(attempts - 1, 10))::integer, 86400))
            ELSE run_at END,
-         locked_at = NULL, heartbeat_at = NULL, locked_by = NULL,
+         locked_at = NULL, heartbeat_at = NULL, lease_expires_at = NULL, locked_by = NULL,
          last_error = $4,
          completed_at = CASE WHEN attempts < max_attempts THEN NULL ELSE now() END,
          updated_at = now()
@@ -184,26 +190,18 @@ export async function failWorkflowJob(
 }
 
 /** Requeue expired leases, or terminally fail jobs that exhausted their attempts. */
-export async function recoverAbandonedWorkflowJobs(
-  db: Queryable,
-  staleAfterSeconds = 120,
-): Promise<number> {
-  if (!Number.isInteger(staleAfterSeconds) || staleAfterSeconds < 10 || staleAfterSeconds > 86_400) {
-    throw new Error("Workflow stale lease threshold must be between 10 and 86400 seconds.");
-  }
+export async function recoverAbandonedWorkflowJobs(db: Queryable): Promise<number> {
   const result = await db.query(
     `UPDATE workflow_jobs
      SET status = CASE WHEN attempts < max_attempts THEN 'queued' ELSE 'failed' END,
          run_at = now(),
-         locked_at = NULL, heartbeat_at = NULL, locked_by = NULL,
+         locked_at = NULL, heartbeat_at = NULL, lease_expires_at = NULL, locked_by = NULL,
          last_error = CASE WHEN attempts < max_attempts
            THEN 'Worker lease expired; job returned to queue'
            ELSE 'Worker lease expired after maximum attempts' END,
          completed_at = CASE WHEN attempts < max_attempts THEN NULL ELSE now() END,
          updated_at = now()
-     WHERE status = 'running'
-       AND COALESCE(heartbeat_at, locked_at) < now() - make_interval(secs => $1::integer)`,
-    [staleAfterSeconds],
+     WHERE status = 'running' AND lease_expires_at < now()`,
   );
   return result.rowCount ?? 0;
 }
