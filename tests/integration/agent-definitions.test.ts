@@ -15,6 +15,7 @@ import {
   listAgentDefinitions,
   updateAgentDefinition,
 } from "../../src/server/agents/agent-store";
+import type { AgentToolId } from "../../src/server/agents/agent-rules";
 
 const runtimeUrl = process.env.DATABASE_URL;
 const migrationUrl = process.env.MIGRATION_DATABASE_URL;
@@ -160,7 +161,7 @@ test("duplicate agent names inside one organization are rejected, names can repe
     description: "",
     systemPrompt: "You help with project work.",
     status: "draft" as const,
-    toolAllowlist: [] as string[],
+    toolAllowlist: [] as AgentToolId[],
     model: null,
   };
   await withAuthorizedTenantContext(ownerId, orgId, "agent:manage", (client) =>
@@ -173,7 +174,7 @@ test("duplicate agent names inside one organization are rejected, names can repe
     /already exists/,
   );
   const otherTenant = await withAuthorizedTenantContext(otherOwnerId, otherOrgId, "agent:manage", (client) =>
-    createAgentDefinition(client, { organizationId: otherOrgId, createdBy: otherOwnerId, ...base }),
+    createAgentDefinition(client, { organizationId: otherOrgId, ...base, createdBy: otherOwnerId }),
   );
   assert.equal(otherTenant.name, "Shared Name");
 });

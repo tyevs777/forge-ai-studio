@@ -37,7 +37,7 @@ test("agent tool allowlists accept known unique tools and reject everything else
     null,
     { tool: "project.read" },
   ]) {
-    assert.throws(() => validateAgentToolAllowlist(value), undefined, JSON.stringify(value));
+    assert.throws(() => validateAgentToolAllowlist(value), /must|Unknown agent tool|at most/, JSON.stringify(value));
   }
 });
 

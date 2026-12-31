@@ -1,5 +1,7 @@
 import { isKnownAgentTool, type AgentToolId } from "./tool-catalog";
 
+export type { AgentToolId };
+
 export const AGENT_NAME_MAX_CHARS = 120;
 export const AGENT_DESCRIPTION_MAX_CHARS = 2000;
 export const AGENT_SYSTEM_PROMPT_MAX_CHARS = 16_000;
