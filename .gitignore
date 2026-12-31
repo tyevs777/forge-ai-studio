@@ -20,6 +20,9 @@
 # production
 /build
 
+# Rust host manager build artifacts
+/sandbox/host-manager/target/
+
 # local object storage (file contents for project files in development)
 /.data/
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-31 — Firecracker guest artifacts staged
+- Pinned and verified Firecracker v1.19.0 and jailer under WSL2 Ubuntu.
+- Obtained official Firecracker CI x86_64 `vmlinux-6.1.188` and Ubuntu 24.04 squashfs artifacts from `20261230-4c4355622379-0`, recorded SHA-256 hashes, and converted the rootfs to a 1 GiB ext4 image.
+- Validated the kernel/rootfs files and ext4 image with `file`, SHA-256, and `e2fsck -fn`.
+- Successfully booted the staged 1-vCPU/256-MiB guest with Firecracker v1.19.0; Ubuntu 24.04 reached automatic root login.
+- Captured 10-second host-process metrics: RSS 95,260 KiB, VSZ 270,496 KiB, CPU 20.6%.
+- Started the Rust host-manager workspace under `sandbox/host-manager` with typed lifecycle transitions and a private Unix-socket Firecracker API client.
+- `cargo test --workspace` passes; the WSL2 jailer launch remains blocked by jailed `/dev/kvm` access.
+- Recorded host-path decision: WSL2 nested KVM only for validation, with snapshots as recovery evidence.
+- Added `storage-manager` with immutable-base/per-VM overlay preparation and cleanup, VM-ID validation, and 2 focused tests.
+- Added `network-manager` with per-VM namespace/TAP command interfaces, deterministic Linux interface names, VM-ID validation, and 2 focused tests.
+
 ## 2026-12-31 — Object-storage blob cleanup on project/organization deletion
 - Added `src/server/storage/blob-cleanup-ops.ts`: `deleteProjectWithBlobCleanup` and `deleteOrganizationWithBlobCleanup` collect project-file object keys inside an authorized tenant transaction under a row lock, delete metadata rows, then remove blobs best-effort after commit (cleanup failures leave orphans instead of failing committed deletion).
 - Added `lockProjectForDelete` (`project-store.ts`), exported `lockOrganization` (`membership-store.ts`), and object-key listing queries (`listProjectFileObjectKeys`, `listOrganizationProjectFileObjectKeys` in `file-store.ts`).

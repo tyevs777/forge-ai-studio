@@ -24,7 +24,11 @@ ls -l /dev/kvm
 getent group kvm
 test -r /dev/kvm && test -w /dev/kvm && echo kvm-rw
 ```
-Current result: `/dev/kvm` exists, VMX/KVM modules are loaded, `tyler` belongs to `kvm`, and `kvm-rw` passes. Install a pinned Firecracker release, boot one minimal guest, and record RAM/CPU usage.
+Current result: `/dev/kvm` exists, VMX/KVM modules are loaded, `tyler` belongs to `kvm`, and `kvm-rw` passes. Firecracker v1.19.0 is pinned and installed under `~/.local/bin`; the official x86_64 release tarball passed SHA-256 verification, and both binary `--version` checks pass. Guest artifacts are staged under `~/.local/share/firecracker/s1-004`: official CI x86_64 `vmlinux-6.1.188`, Ubuntu 24.04 squashfs, recorded SHA-256 hashes and a validated 1 GiB ext4 rootfs. A minimal 1-vCPU/256-MiB guest booted successfully and reached Ubuntu 24.04 automatic root login; at 10 seconds Firecracker showed RSS 95,260 KiB, VSZ 270,496 KiB and 20.6% CPU.
+
+Jailer validation remains blocked in WSL2: the jailed Firecracker process runs as uid/gid 1000/991 and the jail contains a `kvm`-owned `/dev/kvm`, but KVM creation fails with Permission denied. Direct host launch succeeds, so production-like jailer isolation requires a supported standalone Linux/KVM host.
+
+Host-path decision: WSL2 nested KVM only for validation, using snapshots for recovery. No production-like Linux host is selected.
 
 ## Linux validation
 Run `uname -a`, `lscpu`, `egrep -c '(vmx|svm)' /proc/cpuinfo`, `ls -l /dev/kvm`, and `test -r /dev/kvm && test -w /dev/kvm`. Do not integrate Firecracker until KVM access is confirmed. Install pinned Firecracker and use jailer for production-like tests.

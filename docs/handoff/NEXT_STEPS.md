@@ -22,6 +22,8 @@
 2. Close Docker Desktop and other memory consumers before VM tests; consider a `.wslconfig` memory cap suited to the 16 GB host.
 3. Confirm backups/recovery media and review disk layout before OS or partition changes.
 4. Choose the standalone Linux host path; prefer a separate physical drive or dedicated Linux host. WSL2 nested KVM is available for initial Firecracker validation but is not the production-like host.
-5. Pin Firecracker, validate it, boot one minimal guest, and record RAM/CPU usage; then begin the Rust host-manager implementation.
+5. Keep WSL2 limited to validation: snapshots are the recovery mechanism. Revisit a supported standalone Linux host before claiming production-like jailer isolation.
+6. Continue S2 host-manager implementation with S2-006 heartbeat/reconciliation and S2-007 internal provisioning API.
+7. Continue S3 controls only after S2 host integration is available; WSL2 nested KVM remains validation-only.
 
 Do not start public multi-tenant sandbox execution before security and isolation tests pass.
