@@ -52,7 +52,7 @@ Next.js/React/TypeScript modular monolith; PostgreSQL; optional Redis; provider-
 
 ## Workflow queue foundation (feature branch; verification pending)
 - Branch `feat/durable-workflow-queue` adds migration `0008_durable_workflow_jobs.sql`, a typed PostgreSQL queue store (`src/server/workflows/workflow-store.ts`) and `tests/workflow-store.test.ts`. The first slice covers idempotent enqueue, priority ordering, atomic `SKIP LOCKED` claims, renewable leases, bounded retries and abandoned-lease recovery.
-- This is source implementation only: migration `0008` has not been applied to the local database, tests/lint/typecheck/build have not been run for this branch, and there is no long-running worker, recurring scheduler, task handler registry or monitoring UI yet. The existing `main` branch is unchanged.
+- This is source implementation only: migration `0008` has not been applied to the local database, tests/lint/typecheck/build have not been run for this branch, and the standalone worker (`npm run worker:workflows`) now supports graceful shutdown, bounded polling, lease heartbeats and recovery. Built-in handlers currently cover repository health and fixed CI checks only; agent continuation, generic queued-task processing, research/improvement handlers, recurring schedules and monitoring UI are not implemented. The existing `main` branch is unchanged.
 
 ## Not yet implemented or verified
 - Phase 6 currently has a deterministic static starter scaffold for empty projects; natural-language app generation, isolated builds/tests, release artifacts, deployment and rollback are not implemented. The scaffold stores files only and does not run or preview them.
