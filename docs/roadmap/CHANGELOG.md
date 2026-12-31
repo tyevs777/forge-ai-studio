@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-31 — Docs and handoff alignment after Phase 5 push
+- Rebased the agent-slice commits onto the remote Phase 2 work (Rust host-manager, pinned Firecracker v1.19.0, staged guest boot, S2/S3 foundations) and pushed `main` (`4a506df..0a8c78d`), resolving one `docs/roadmap/CHANGELOG.md` conflict by keeping both entries.
+- Aligned all handoff docs with the merged state: `TODO.md` (IDE-002/IDE-003 blockers now name jailer validation and S3 privileged execution; hardware note reflects verified `/dev/kvm` access, pinned Firecracker, the booted guest and the current Docker/WSL shutdown), `CURRENT_STATE.md` (46 Node + 17 Vitest local results, `0007` pending application, Docker stopped, CI runs for `1737c6c`/`0a8c78d` unchecked), `NEXT_STEPS.md`, `KNOWN_ISSUES.md` (coverage counts and pending 4-test integration file), `DATABASE_SCHEMA.md` (expected 40-test integration suite) and `AI_HANDOFF_PROMPT.md` (snapshot, verification commands and refreshed immediate priorities).
+- No code changed in this entry; all statements about unrun checks remain explicit.
+
 ## 2026-12-31 — Firecracker guest artifacts staged
 - Pinned and verified Firecracker v1.19.0 and jailer under WSL2 Ubuntu.
 - Obtained official Firecracker CI x86_64 `vmlinux-6.1.188` and Ubuntu 24.04 squashfs artifacts from `20261230-4c4355622379-0`, recorded SHA-256 hashes, and converted the rootfs to a 1 GiB ext4 image.

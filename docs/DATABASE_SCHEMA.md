@@ -36,7 +36,7 @@ The migration runner serializes concurrent runs with a PostgreSQL advisory lock 
 - Migrations `0001`–`0006` are applied; rerunning `npm run db:migrate` reports `SKIP` for each with checksum verification.
 - `forge_app` connects over TCP and is not a superuser and has no `BYPASSRLS`; querying `organizations` without user or tenant context returns 0 rows.
 - Local Windows PostgreSQL 19 (port `5433`) and pgAdmin 4 are installed separately; the repository database remains the Docker instance on `55432`.
-- Current DB integration suite: 36 tests (`npm run test:integration`) covering RLS, tenant isolation, ownership, auth hardening, project API store, organization lifecycle, project-file content, blob cleanup and AI gateway metering/RLS.
+- Current DB integration suite: 36 verified tests plus 4 written agent-definition tests (`tests/integration/agent-definitions.test.ts`) that are pending until Docker is running again; the expected total once executed is 40 (`npm run test:integration`).
 
 ## Current limitations
 An automated end-to-end live auth flow and live HTTP route tests have not been added yet. Organization lifecycle, project CRUD, file-content and AI chat routes exist under `/api/organizations` and `/api/projects`; membership/ownership management is API-only (no browser UI) and pending invitation tokens are not implemented. `ai_usage_events` has no read/query API yet. Project-file rows store metadata only; UTF-8 text file bodies live in local object storage (`OBJECT_STORAGE_DIR`, default `.data/object-storage`) and are verified by SHA-256 on read. Deleting a project/organization cascades metadata rows and removes object blobs best-effort via `blob-cleanup-ops.ts`; failed blob deletes/crashes can leave orphans without a background sweep.
