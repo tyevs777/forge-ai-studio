@@ -4,7 +4,7 @@
 - Windows workstation: editor, Git, browser, SSH and PowerShell.
 - Linux/KVM host: Ubuntu Server LTS pinned after compatibility checks; KVM, Firecracker, jailer, Rust host manager and guest images.
 - Product control plane: Next.js/React/TypeScript modular monolith, PostgreSQL, optional Redis for cache/leases/rate limits, durable workflow engine, object storage.
-- WF-001 queue foundation: PostgreSQL `workflow_jobs` table and typed queue operations support idempotent enqueue, atomic multi-worker claims (`FOR UPDATE SKIP LOCKED`), lease renewal, bounded retry/backoff and recovery of expired leases. Workers are intended to run as a separate long-lived process from the web server; this first slice does not yet include that process or task handlers.
+- WF-001 queue foundation: PostgreSQL `workflow_jobs` table and typed queue operations support idempotent enqueue, atomic multi-worker claims (`FOR UPDATE SKIP LOCKED`), lease renewal, bounded retry/backoff and recovery of expired leases. The standalone `npm run worker:workflows` process polls registered job kinds, renews leases, recovers abandoned jobs and drains its current job on shutdown. Built-in handlers initially support repository health and fixed lint/typecheck/test/build checks; tenant-scoped agent, generic queue and research/improvement handlers must be registered only after their authorization and domain integrations are implemented.
 - Sandbox worker/host manager: separately deployed due to privilege and security boundary.
 
 ## Domains
