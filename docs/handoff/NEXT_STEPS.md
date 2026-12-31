@@ -18,7 +18,7 @@
 - Local Windows PostgreSQL 19 (port 5433) and pgAdmin 4 are installed separately; pgAdmin connects to the Docker database using host `127.0.0.1`, port `55432`, database `forge_ai_studio`, and the `forge_app` or `forge_migrator` credentials from `.env`.
 
 ## Sandbox prerequisites
-1. In WSL2 Ubuntu, add user `tyler` to the `kvm` group (`sudo usermod -aG kvm tyler`), restart WSL (`wsl --shutdown`), and verify `[ -r /dev/kvm ] && [ -w /dev/kvm ]`.
+1. WSL2 Ubuntu `/dev/kvm` access is verified: `tyler` belongs to `kvm`, and read/write checks pass.
 2. Close Docker Desktop and other memory consumers before VM tests; consider a `.wslconfig` memory cap suited to the 16 GB host.
 3. Confirm backups/recovery media and review disk layout before OS or partition changes.
 4. Choose the standalone Linux host path; prefer a separate physical drive or dedicated Linux host. WSL2 nested KVM is available for initial Firecracker validation but is not the production-like host.

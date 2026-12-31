@@ -17,7 +17,7 @@
 - File content is UTF-8 text only with NUL characters rejected; binaries, rename/move, folders-as-entities and cross-project copy are not supported. `project_files` metadata rows cascade on project/organization deletion and their object-storage blobs are removed best-effort by `blob-cleanup-ops.ts`; failed deletes/crashes can still leave orphans. Object keys include a unique file ID (not globally content-deduplicated) to satisfy `UNIQUE(organization_id, object_key)`.
 - Firmware VT-x is active through Hyper-V/VBS; direct `Win32_Processor` virtualization fields report False because the hypervisor is present, so use Hyper-V/WSL2 evidence rather than those fields for this machine.
 - A standalone Linux host installation path has not been selected; WSL2 nested KVM is available for initial validation but is not the production-like host.
-- WSL2 Ubuntu exposes `/dev/kvm` (root:kvm 660) with VMX, `kvm`/`kvm_intel` loaded and `nested=Y`, but the `tyler` user is not in the `kvm` group, so `/dev/kvm` read/write is currently denied.
+- WSL2 Ubuntu exposes `/dev/kvm` (`root:kvm`, `crw-rw----`) with VMX, `kvm`/`kvm_intel` loaded and `nested=Y`; `tyler` belongs to `kvm` and read/write checks pass.
 - Workstation has 16 GB RAM; WSL2 defaults to ~7.7 GiB and 12 vCPUs, and host free memory was only ~2.1 GiB while Docker Desktop was running. Begin with one small VM after freeing memory and benchmark.
 - Firecracker is not installed in WSL2 or elsewhere; Ubuntu/Firecracker/kernel compatibility must be pinned and verified.
 - Network addressing/router capabilities are unknown; backup target and retention policy are undecided.

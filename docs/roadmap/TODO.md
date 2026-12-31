@@ -9,11 +9,11 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
 - [x] F0-004 Create GitHub repo and main branch (DONE).
 - [x] F0-005 Commit documentation baseline (DONE).
 - [x] F0-006 Add CI lint and build workflow (DONE; workflow runs lint, typecheck, test, build and PostgreSQL 17 role-setup/migration/integration tests; run 52898493211 passed on `7d59704`, run 52898154598 on `80eafa9`, baseline 52865885063 on `cf8f9d8`; standalone typecheck no longer depends on Next-generated `LayoutProps`).
-- [ ] F0-007 Verify `/dev/kvm` read/write in WSL2 Ubuntu (READY; device exists and modules load, but WSL user `tyler` is not in the `kvm` group so access is denied; Firecracker not installed).
+- [x] F0-007 Verify `/dev/kvm` read/write in WSL2 Ubuntu (DONE 2026-12-31; `tyler` has group 991 (`kvm`) and read/write checks pass on `/dev/kvm`; device is `root:kvm`, mode `crw-rw----`; Firecracker not installed).
 
 ## S1 — Linux/KVM/Firecracker
 - [ ] S1-001 Install supported Linux host (BLOCKED by F0-003; WSL2 nested validation available separately).
-- [ ] S1-002 Verify /dev/kvm access (BLOCKED by S1-001 for standalone host; WSL2 device exists but user lacks `kvm` group membership — see F0-007).
+- [ ] S1-002 Verify /dev/kvm access (BLOCKED by S1-001 for standalone host; WSL2 access is verified by F0-007).
 - [ ] S1-003 Pin Firecracker and validate environment.
 - [ ] S1-004 Build/obtain minimal guest kernel and rootfs.
 - [ ] S1-005 Boot one microVM.
@@ -69,4 +69,4 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
 - [ ] DEP-001 Deployment and rollback.
 
 ## Hardware note
-Lenovo 12LN000BUS, Intel 13th Gen Core i5-13420H (8C/12T), ~16 GB RAM, Samsung 512 GB SSD, Windows 11 Pro build 26300. Virtualization active via Hyper-V/VBS; WSL2 Ubuntu exposes VMX and `/dev/kvm` (nested=Y) but current user lacks `kvm` group access; Firecracker not installed. Host free RAM was ~2.1 GiB while Docker Desktop was running. Start with one small VM and benchmark after KVM access is proven. Full details in docs/handoff/CURRENT_STATE.md and docs/sandbox/HOST_SETUP.md.
+Lenovo 12LN000BUS, Intel 13th Gen Core i5-13420H (8C/12T), ~16 GB RAM, Samsung 512 GB SSD, Windows 11 Pro build 26300. Virtualization active via Hyper-V/VBS; WSL2 Ubuntu exposes VMX and read/write `/dev/kvm` access (nested=Y); Firecracker not installed. Host free RAM was ~2.1 GiB while Docker Desktop was running. Start with one small VM and benchmark. Full details in docs/handoff/CURRENT_STATE.md and docs/sandbox/HOST_SETUP.md.
