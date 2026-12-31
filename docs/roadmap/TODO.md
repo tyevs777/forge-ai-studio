@@ -73,7 +73,14 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
   - [ ] Enforce agent system prompts and tool allowlists in the AI gateway/chat route.
   - [ ] Add server-side tool execution loop with per-tool permission checks.
   - [ ] Add agent management UI and conversation persistence.
-- [ ] WF-001 Durable workflow execution.
+- [ ] WF-001 Durable workflow execution (IN_PROGRESS; first queue foundation committed on `feat/durable-workflow-queue`; full worker runtime and handlers remain open).
+  - [ ] Add PostgreSQL `workflow_jobs` schema with idempotency, priorities, bounded attempts, status and lease constraints (migration `0008`; implemented, verification pending).
+  - [ ] Add typed queue operations for enqueue, atomic claim, heartbeat, completion, retry/backoff and abandoned-lease recovery (`workflow-store.ts`; implemented, verification pending).
+  - [ ] Add unit coverage for validation, idempotency, `SKIP LOCKED`, lease ownership, retry and recovery (`tests/workflow-store.test.ts`; implemented, verification pending).
+  - [x] Add a separately runnable worker process with graceful shutdown, bounded polling, lease heartbeats and a handler registry (`npm run worker:workflows`).
+  - [x] Add allowlisted handlers for repository health and fixed CI checks (lint/typecheck/test/build).
+  - [ ] Add domain handlers for agent continuation, generic queued-task processing and research/improvement preparation.
+  - [ ] Add recurring scheduling, operational metrics, dead-letter inspection and integration tests.
 - [ ] APP-001 Visual app builder (IN_PROGRESS).
   - [x] APP-001a Add a deterministic static web starter for empty Code Studio projects (DONE; offers only after file listing confirms empty, creates `index.html`, `styles.css` and `app.js` through tenant-scoped file APIs, never overwrites, reports partial conflicts, and does not run code; covered by 2 template tests and 3 component tests).
   - [ ] APP-001b Generate app-specific plans and file changes from natural-language requests with reviewable diffs and explicit apply approval.
