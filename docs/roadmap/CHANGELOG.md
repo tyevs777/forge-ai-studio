@@ -1,3 +1,8 @@
+# 2026-12-31 — Durable workflow queue foundation (WF-001)
+- Added migration `0008_durable_workflow_jobs.sql` with queued/running/succeeded/failed states, bounded attempts and priorities, idempotency keys, worker leases and indexes for ready jobs and lease recovery.
+- Added `src/server/workflows/workflow-store.ts` with idempotent enqueue, atomic multi-worker claims via `FOR UPDATE SKIP LOCKED`, heartbeat/lease renewal, worker-owned completion, bounded exponential retry, and abandoned-lease recovery. Payloads are capped at 64 KiB and job kinds/worker IDs/retry settings are validated.
+- Added `tests/workflow-store.test.ts` covering validation, idempotency, atomic-claim SQL, lease ownership, retry and recovery. Tests and CI have not yet run for this branch; no worker process or task handlers are included in this first slice.
+
 # Changelog
 
 ## 2026-12-31 — Local E2B Embed development stack and Forge database
