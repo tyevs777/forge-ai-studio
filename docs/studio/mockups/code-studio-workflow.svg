@@ -147,9 +147,9 @@
   <rect x="952" y="508" width="424" height="220" rx="16" class="card"/>
   <rect x="972" y="528" width="170" height="24" rx="12" fill="#eaf4ea"/>
   <text x="1057" y="544" text-anchor="middle" class="sans tag" fill="#2f6f37">Isolated sandbox host</text>
-  <text x="972" y="584" class="sans step">Rust host manager + Firecracker jailer</text>
+  <text x="972" y="584" class="sans step">Future isolated execution service</text>
   <text x="972" y="608" class="sans body">• One microVM per project task; CPU/RAM/disk quotas</text>
-  <text x="972" y="628" class="sans body">• Private Unix-socket Firecracker API</text>
+  <text x="972" y="628" class="sans body">• Private runtime control interface</text>
   <text x="972" y="648" class="sans body">• Default-deny network; no host/private LAN access</text>
   <text x="972" y="668" class="sans body">• Ephemeral disks; durable project source outside VM</text>
   <text x="972" y="688" class="sans body">• Destroy + clean up on timeout or teardown</text>

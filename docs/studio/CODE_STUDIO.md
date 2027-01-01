@@ -1,17 +1,19 @@
 # Code Studio Architecture — Phase 4
 
-Status: PARTIALLY IMPLEMENTED — editor UI, file explorer, project file metadata/content persistence, local object storage and audit events are implemented; terminal broker, preview proxy, Git integration and debugging remain proposed (blocked by the sandbox track).
+Status: PARTIALLY IMPLEMENTED — editor UI, file explorer, project file metadata/content persistence, local object storage and audit events are implemented; terminal broker, preview proxy, Git integration and debugging are deferred. No sandbox runtime is selected.
 Scope: editor UI, file explorer, project file persistence, terminal broker, preview proxy, Git integration, and deferred debugging for the Code Studio domain.
+
+Any execution environment described below is a future design sketch, not an approved product architecture. Firecracker/KVM and a jailer are possible options only. GitHub Codespaces is limited to trusted developer work within the included free allowance; it is not a tenant sandbox.
 
 Related docs: `docs/roadmap/ROADMAP.md` (Phase 4), `docs/SYSTEM_ARCHITECTURE.md`, `docs/IDENTITY_TENANCY_REQUIREMENTS.md`, `docs/DATABASE_SCHEMA.md`, `docs/sandbox/SECURITY.md`, `docs/sandbox/NETWORKING.md`, `docs/sandbox/PROVISIONING_API.md`, `docs/sandbox/STORAGE.md`, `docs/handoff/CURRENT_STATE.md`.
 
 ## 1. Hard security boundary
 
 - **Never execute untrusted code, build scripts, package installs, Git hooks or shell commands in the Next.js web/API process.** The control plane only authenticates, authorizes, stores metadata, issues leases and brokers constrained traffic.
-- All terminal, preview, exec, Git and debug traffic terminates at the control-plane broker and is forwarded to an **isolated sandbox worker** (Rust host manager + Firecracker jailer guest), never directly from the browser to a host or guest.
-- **Never expose to tenants or guests:** Firecracker API Unix sockets, host shell, host filesystem, jailer/host credentials, database or object-storage credentials, platform secrets, other tenants' sandboxes, or the management network. Host control sockets stay private to the Rust host manager.
+- If a sandbox is selected in the future, terminal, preview, exec, Git and debug traffic must pass through an authorized control-plane broker and a separately isolated execution service, never directly from the browser to a host or guest.
+- **Never expose to tenants or guests:** privileged runtime APIs/sockets, host shell, host filesystem, host credentials, database or object-storage credentials, platform secrets, other tenants' execution environments, or the management network.
 - Assume guest code, repositories, prompts, dependencies and tool output are malicious (see `docs/sandbox/SECURITY.md`). Treat all file content, paths, terminal input/output and Git metadata as untrusted input to the control plane; validate, cap and never log secrets.
-- Sandbox worker isolation (jailer, seccomp, namespaces/cgroups, default-deny networking, egress gateway, preview ingress) is owned by the sandbox track (`docs/sandbox/*`). Code Studio must not be exposed to untrusted users before the sandbox isolation, tenant-boundary, network-policy, resource-exhaustion, image-integrity and recovery tests pass.
+- A future execution design must define its own isolation controls, tenant boundaries, network policy, resource limits, image integrity and recovery tests before untrusted use. Firecracker/jailer-related material in `docs/sandbox/*` is exploratory only.
 - Guest images contain no platform credentials. Any task credential mounted or injected into a guest is short-lived, scoped to one project/sandbox/operation and audited.
 
 ## 2. Current repo baseline (facts this design builds on)
@@ -21,7 +23,7 @@ Related docs: `docs/roadmap/ROADMAP.md` (Phase 4), `docs/SYSTEM_ARCHITECTURE.md`
 - Implemented HTTP routes: `/api/organizations/**` (list/create/get/update/delete, members, ownership transfer) and `/api/projects/**` (CRUD plus `/api/projects/[projectId]/files` GET/POST, `/api/projects/[projectId]/files/[fileId]` GET/PUT/DELETE, and `/api/projects/[projectId]/ai/chat` POST NDJSON stream). File-content routes enforce UTF-8 text, 512 KiB/file, 8 MiB/project, 200 files/project, `expectedSha256` optimistic concurrency, SHA-256 integrity verification on read, best-effort blob cleanup on failed writes and `audit_logs` events (`project_file.created`/`updated`/`deleted`). AI chat uses `ai:chat`, bounded untrusted project context, provider-neutral events, `ai_usage_events` metering and `ai.chat.*` audit events; the `/studio` `AiChatPanel` streams these events with open-file attachment, history, metadata display, error handling and cancel, while server-side tool execution remains future work.
 - `/studio` UI implements organization/project onboarding and pickers, file explorer, text editor with dirty/save state, conflict display, and create/delete. Local project drafts in `src/app/workspace-client.tsx` remain browser `localStorage` only and are not tenant-scoped.
 - Permission matrix (`src/server/auth/authorization.ts`) currently covers organization/membership/project actions only; file-content routes currently use `project:read`/`project:create`/`project:update` rather than dedicated `project_file:*` actions. `audit_logs` table and RLS exist; file create/update/delete events are emitted.
-- Sandbox host manager, provisioning API, guest agent, terminal/preview brokers and scheduler are planned but not implemented. KVM/Firecracker host validation is still pending (`docs/handoff/CURRENT_STATE.md`).
+- Sandbox host manager, provisioning API, guest agent, terminal/preview brokers and scheduler are not selected or implemented. The existing host-manager and microVM work is exploratory (`docs/handoff/CURRENT_STATE.md`).
 
 ## 3. Component design
 
@@ -60,7 +62,7 @@ Related docs: `docs/roadmap/ROADMAP.md` (Phase 4), `docs/SYSTEM_ARCHITECTURE.md`
 
 ### 3.5 Preview proxy
 
-- Preview traffic reaches guest services only through an **authenticated preview ingress/reverse proxy** owned by the sandbox network zone (`docs/sandbox/NETWORKING.md`). Host and Firecracker sockets are never exposed.
+- If preview execution is implemented, traffic must reach isolated services only through an **authenticated preview ingress/reverse proxy**. Privileged runtime interfaces are never exposed.
 - Control plane issues short-lived, single-project scoped preview tokens/URLs bound to user, organization, project, sandbox and port; tokens are unguessable, expire quickly and are revoked on sandbox stop/destroy or membership change. Preview URLs do not grant access to the control plane session or cookies.
 - Proxy validates token, tenant/project/sandbox/port assignment and expiry, strips hop-by-hop and platform headers, and forwards only to the assigned sandbox port. Default-deny for unlisted ports; no arbitrary host/port proxying (blocks SSRF to management network, metadata, LAN and other tenants).
 - Enforce bandwidth/connection limits and per-tenant preview concurrency quotas. Gateway/proxy failure fails closed. Audit preview token issuance and denied proxy attempts (sampled/rate-limited metadata only).
@@ -112,7 +114,7 @@ Each phase needs acceptance criteria in `docs/roadmap/TODO.md`, tests (unit + DB
 
 - Executing any untrusted code, package managers, builds, tests, language servers or Git in the Next.js web/API process.
 - Managed/metered sandbox providers and multi-host scheduling/clustering beyond the registered-host abstraction.
-- Exposing Firecracker API sockets, host shell, host filesystem, management network or platform secrets to tenants or guests.
+- Exposing privileged runtime APIs, host shell, host filesystem, management network or platform secrets to tenants or guests.
 - Collaborative multi-cursor editing, full IDE extension marketplace, arbitrary port/network exposure, unrestricted egress, and public preview URLs without authentication.
 - Autonomous deployment, production publishing, billing/metered usage enforcement and Phase 5 agent tools / approvals (which will consume these broker APIs later).
 - Migration/import of existing localStorage project drafts (can be a follow-up after server project persistence).

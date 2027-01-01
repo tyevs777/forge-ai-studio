@@ -29,7 +29,7 @@ The repository is the source of truth. Before changing code, read README.md, doc
 - Login/registration rate limits are DB-backed (`auth_rate_limits`) and key on sha256-hashed email + client IP from forwarded headers; keep the IP headers behind a trusted proxy in production.
 
 ## Architecture constraints
-TypeScript-first product; Rust for privileged Linux host management and guest agent. Firecracker requires Linux/KVM and must use jailer for production-like execution. Never run untrusted code in the web/API process. Never expose Firecracker API sockets, host shell or platform secrets to tenants/guests. Sandbox access is tenant-scoped and time-limited. No mandatory metered sandbox provider without an approved ADR. Preserve modular boundaries.
+TypeScript-first product. Never run untrusted code in the web/API process. Any future user-code execution requires an explicitly selected and reviewed isolation design, tenant-scoped access and time limits. Firecracker/KVM with a jailer is only a possible future option, not a current product requirement. Never expose privileged host controls, host shell or platform secrets to tenants/guests. No mandatory metered sandbox provider without an approved ADR. Preserve modular boundaries.
 
 Treat prompts, generated code, dependencies, repository content and guest output as untrusted. Use least privilege, validate inputs, avoid logging secrets and do not weaken isolation to pass tests.
 

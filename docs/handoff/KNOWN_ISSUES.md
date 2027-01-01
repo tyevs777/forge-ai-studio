@@ -19,16 +19,16 @@
 - RLS membership discovery relies on transaction-local internal user context set only after authentication.
 - File content is UTF-8 text only with NUL characters rejected; binaries, rename/move, folders-as-entities and cross-project copy are not supported. `project_files` metadata rows cascade on project/organization deletion and their object-storage blobs are removed best-effort by `blob-cleanup-ops.ts`; failed deletes/crashes can still leave orphans. Object keys include a unique file ID (not globally content-deduplicated) to satisfy `UNIQUE(organization_id, object_key)`.
 - Firmware VT-x is active through Hyper-V/VBS; direct `Win32_Processor` virtualization fields report False because the hypervisor is present, so use Hyper-V/WSL2 evidence rather than those fields for this machine.
-- A standalone Linux host installation path has not been selected; WSL2 nested KVM is available for initial validation but is not the production-like host.
+- No sandbox host installation path has been selected. WSL2 nested KVM experiments are historical validation only and do not imply a future production host choice.
 - WSL2 Ubuntu exposes `/dev/kvm` (`root:kvm`, `crw-rw----`) with VMX, `kvm`/`kvm_intel` loaded and `nested=Y`; `tyler` belongs to `kvm` and read/write checks pass.
 - Workstation has 16 GB RAM; WSL2 is configured with a 12 GB cap and attempted 24-hour idle timeout, but observed auto-shutdown remains about 75 seconds. The E2B development stack reserves 1 GiB hugepages and is limited to one sandbox at a time. The earlier ~2.1 GiB free-RAM figure was measured while Docker Desktop was running and is not a current measurement.
-- Firecracker v1.19.0 successfully booted the staged kernel/rootfs in WSL2 Ubuntu and reached Ubuntu 24.04 automatic root login; jailer execution remains to be validated end-to-end.
-- Jailer validation is blocked on WSL2: the jailed process has uid/gid 1000/991 and the jail contains a `kvm`-owned `/dev/kvm`, but opening KVM inside the jail returns Permission denied. Direct host Firecracker boot succeeds. A supported standalone Linux host is required for production-like jailer validation.
-- Storage overlays currently use local filesystem copies with `cp --reflink=auto --sparse=always`; they are not yet integrated with Firecracker lifecycle, quotas, image signing/provenance, or host reconciliation.
+- Exploratory sandbox prototypes exist, including a Firecracker v1.19.0 guest boot and Rust host-manager foundations. No runtime, host or product sandbox architecture is selected; these experiments are not production evidence or a commitment to continue.
+- In the WSL2 jailer experiment, a jailed process could not open `/dev/kvm` (Permission denied), while direct host Firecracker boot succeeded. This is a historical result relevant only if that approach is reconsidered.
+- Storage overlays currently use local filesystem copies with `cp --reflink=auto --sparse=always`; they are prototype code, not integrated with a selected execution runtime, quotas, image signing/provenance or host reconciliation.
 - Network namespace/TAP manager code exists but privileged namespace/TAP execution and nftables policy are not yet exercised on WSL2 or a production-like host.
 - Internal provision/status API and reconciliation are typed/tested foundations only; they are not yet connected to durable orchestration or a real host.
 - S3 policy code and unit tests exist, but nftables application, preview proxy forwarding, storage cleanup, recovery, and isolation have not been exercised end-to-end on a supported standalone Linux/KVM host.
-- The chosen host path is WSL2 nested KVM only for validation, backed by snapshots. It is not a supported production-like Linux host.
+- WSL2 nested KVM was used for exploratory validation, backed by snapshots. It is not a selected or supported product sandbox host.
 - Network addressing/router capabilities are unknown; backup target and retention policy are undecided.
 - Local project drafts are stored unencrypted in browser localStorage; they are device-local, persist independently of accounts, and are not organization-scoped.
 - Automated coverage currently passing locally: 46 Node unit tests, 22 Vitest component tests and 40 PostgreSQL 18.7 integration tests, plus 13 Rust workspace tests. There are no live HTTP API or end-to-end browser tests yet.

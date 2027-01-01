@@ -1,7 +1,7 @@
-# ADR-004: Single Linux/KVM Host Initially
+# ADR-004: Possible Future Sandbox Host Topology
 
-- Status: PROPOSED
-- Decision: Start with one Linux/KVM host, but model hosts as registered schedulable resources.
-- Context: Existing Windows PC is available; initial concurrency and capacity are unknown.
-- Consequences: Single-host failure is an accepted early-stage availability limitation. Persist project source/artifacts outside disposable VM disks. Keep host API/database multi-host-capable without implementing a cluster prematurely.
-- Revisit when: Measured demand, availability needs or resource pressure require another host.
+- Status: DEFERRED — depends on selecting a sandbox technology.
+- Decision: No sandbox host topology is selected. If self-hosting is chosen later, evaluate a single host before introducing multi-host scheduling.
+- Context: The current development workstation and Codespaces are for development, not tenant sandbox hosting.
+- Consequences: Do not provision or design production host infrastructure from this proposal. Keep durable project source independent of any future disposable execution environment.
+- Revisit when: Product requirements call for untrusted code execution and a sandbox approach is approved.

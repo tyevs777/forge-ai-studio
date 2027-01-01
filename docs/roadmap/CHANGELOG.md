@@ -1,9 +1,20 @@
-# 2026-12-31 — Durable workflow queue foundation (WF-001)
+# Changelog
+
+## 2027-01-01 — Free-tier development policy and sandbox options deferred
+- Updated ADR-003: Codespaces is permitted for developer work only within confirmed included free compute/storage allowance, with no paid overages or billing. Codespaces is not a tenant sandbox.
+- No sandbox technology is selected. Firecracker/KVM and a jailer are possible future options only, with no committed development or production phase or schedule. AWS Free Tier is not approved until account-specific zero-charge eligibility and compatibility with a selected runtime are demonstrated; no instance launch is authorized by this decision.
+- Added DEV-003/DEV-004 acceptance criteria for no-billing Codespaces use and AWS free-tier suitability evaluation.
+- Corrected workflow handoff status: PR #4 is merged to `main`, and CI passed on `b047e67`; migration/deployment status must still be verified before starting the worker.
+- Earlier changelog entries below record exploratory prototypes and historical proposals. They do not establish a current sandbox architecture commitment.
+
+## 2027-01-01 — Codespaces development container
+- Added `.devcontainer/devcontainer.json` for Node 22 development, dependency installation via `npm ci`, and forwarding the Next.js port. No prebuild, database service or credentials are configured.
+- Documented the required preflight: confirm included free compute/storage and a $0 spending limit before creating a Codespace. The cloud environment has not been launched or validated; DEV-003 remains in progress.
+
+## 2026-12-31 — Durable workflow queue foundation (WF-001)
 - Added migration `0008_durable_workflow_jobs.sql` with queued/running/succeeded/failed states, bounded attempts and priorities, idempotency keys, worker leases and indexes for ready jobs and lease recovery.
 - Added `src/server/workflows/workflow-store.ts` with idempotent enqueue, atomic multi-worker claims via `FOR UPDATE SKIP LOCKED`, heartbeat/lease renewal, worker-owned completion, bounded exponential retry, and abandoned-lease recovery. Payloads are capped at 64 KiB and job kinds/worker IDs/retry settings are validated.
-- Added `tests/workflow-store.test.ts` covering validation, idempotency, atomic-claim SQL, lease ownership, retry and recovery. Tests and CI have not yet run for this branch; no worker process or task handlers are included in this first slice.
-
-# Changelog
+- Added `tests/workflow-store.test.ts` covering validation, idempotency, atomic-claim SQL, lease ownership, retry and recovery.
 
 ## 2026-12-31 — Local E2B Embed development stack and Forge database
 - Started the official E2B Embed Compose stack in Ubuntu WSL2 Docker Engine from pinned runtime commit `d0d46c7cffcc5013c89db5dbf5cb31385023891b`; the base template and official sandbox smoke test passed, reaching sandbox port 8080 through `http://127.0.0.1:3002`.
@@ -11,11 +22,11 @@
 - Restored Forge into a separate `forge_ai_studio` database on E2B PostgreSQL 18.7, with distinct non-superuser `forge_migrator` and least-privileged `forge_app` roles. Migrations `0001`–`0007` are verified; runtime-role validation and all 40 PostgreSQL integration tests pass. Integration tests now accept a separate optional `TEST_ADMIN_DATABASE_URL` for fixtures that seed/clean across forced RLS; the test-only BYPASSRLS role used for verification was removed afterward.
 - Updated `db:ensure-runtime-role` so a non-superuser migration role verifies the existing app role is least-privileged and fails explicitly if it is elevated, while a superuser can enforce the safe attributes.
 - Added the `standalone-db` Compose profile so the repository's PostgreSQL 17 container is opt-in rather than an accidental second database; updated setup and handoff documentation.
-- Configured WSL2 for a 12 GB memory cap and attempted a 24-hour idle timeout; the memory cap is effective, but WSL 3.0.5 still stopped Ubuntu and closed the database port after about 75 seconds idle (tracked as DEV-002). A detached WSL client is active as a temporary keepalive for this handoff; it does not persist across Windows restart or explicit shutdown. WSL2/E2B success is development evidence only and does not satisfy the Firecracker jailer or privileged isolation roadmap gates.
+- Configured WSL2 for a 12 GB memory cap and attempted a 24-hour idle timeout; the memory cap is effective, but WSL 3.0.5 still stopped Ubuntu and closed the database port after about 75 seconds idle (tracked as DEV-002). A detached WSL client is active as a temporary keepalive for this handoff; it does not persist across Windows restart or explicit shutdown. WSL2/E2B success is development evidence only and did not validate the earlier microVM proposal or privileged isolation controls.
 
 ## 2026-12-31 — E2B Embed read-only assessment
 - Confirmed E2B Embed is a self-hosted, open-source Firecracker platform, but its privileged one-host Compose deployment changes host kernel/network settings and has substantially higher memory/disk requirements than the current WSL2 setup can safely assume.
-- Recorded that Embed carries its own Firecracker/runtime pins and unauthenticated host-only control endpoint; it is not a drop-in for the existing Rust host-manager foundation. That initial recommendation was superseded by the local WSL2 PoC above; the production-host caveat remains.
+- Recorded that Embed carries its own runtime pins and unauthenticated host-only control endpoint; it is not a drop-in for the Rust host-manager prototype. That was historical research, not a product decision; no product host path is selected.
 
 ## 2026-12-31 — Zero-cost development requirement
 - Recorded the requirement that development, sandbox iteration and verification use local/open-source services on existing hardware with no incremental paid provider, compute, API or CI spend; promotional credits do not qualify.
@@ -26,7 +37,7 @@
 - Added template and component coverage for asset references, empty-project gating, non-overwrite behavior and partial file conflicts.
 - Confirmed E2B PostgreSQL 18.7 is healthy, verified migration `0007_agent_definitions.sql`, and passed all 40 database integration tests. Rust host-manager workspace tests pass (13 tests).
 - Verification: `npm run lint`, `npm run typecheck`, `npm test` (46 Node + 22 Vitest tests), `npm run build`, `npm run db:migrate`, `npm run test:integration`, and `cargo test --workspace`.
-- Docker remains for development, CI dependencies and trusted control-plane services; Firecracker remains the isolation boundary for untrusted tenant execution.
+- At the time of this historical entry, Firecracker was described as the intended isolation boundary; that proposal is superseded. No runtime is currently selected for untrusted tenant execution.
 
 ## 2026-12-31 — Docs and handoff alignment after Phase 5 push
 - Rebased the agent-slice commits onto the remote Phase 2 work (Rust host-manager, pinned Firecracker v1.19.0, staged guest boot, S2/S3 foundations) and pushed `main` (`4a506df..0a8c78d`), resolving one `docs/roadmap/CHANGELOG.md` conflict by keeping both entries.

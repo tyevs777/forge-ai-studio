@@ -1,10 +1,9 @@
-# Firecracker Host Manager
+# Exploratory Sandbox Host Manager
 
-Rust workspace for the privileged Firecracker host-control plane described in
-`docs/sandbox/RUST_HOST_MANAGER.md`.
+This Rust workspace is an exploratory prototype, not an approved product architecture. No sandbox runtime or host has been selected. Its current microVM-specific implementation is a possible future option only; do not deploy or extend this workspace for tenant workloads without a separate architecture and security decision.
 
 The current workspace contains a typed lifecycle state machine, a minimal
-private Unix-socket Firecracker API client, a local storage-manager interface
+private Unix-socket runtime client prototype, a local storage-manager interface
 for immutable base images and disposable per-VM overlays, a network-manager
 interface for per-VM namespaces and TAP names, reconciliation decisions, and
 typed internal provisioning/audit contracts. Privileged host operations remain
