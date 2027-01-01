@@ -45,6 +45,13 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
 - [ ] S3-007 Isolation/adversarial tests (IN_PROGRESS; input-policy tests exist, but privileged VM/tenant isolation tests are blocked).
 
 ## Product tracks
+- [ ] AT-001 Agent Template Registry foundation (IN_PROGRESS; strict `forge.ai/v1` JSON schema, organization-scoped version records/RLS, immutable definitions, lifecycle checks, idempotent CRUD/version/validate APIs and audit events are implemented; unit + PostgreSQL 17 integration pass. Add cursor pagination and API route tests; retain draft-only lifecycle until a trusted build/publish pipeline exists.)
+- [ ] AT-002 OCI agent image factory (BACKLOG; pinned Debian 13 layers, reproducible base/Python builds, digest tracking, scanning, SBOM, provenance/signing and registry retention.)
+- [ ] AT-003 Standard agent template images (BLOCKED on AT-002; build and validate base/Python first, then Node/TypeScript, Java, Go, Rust, .NET and Full-Stack without duplicating layers.)
+- [ ] AT-004 Template-to-sandbox provisioning (BLOCKED on trusted AT-002 publication and workspace prerequisites; only resolve published digest-pinned versions, enforce server-owned runtime policy, and validate actual Docker/Kata compatibility.)
+- [ ] AT-005 Agent runtime integration (BACKLOG; adapter interface, tool permissions, initialization/readiness, scoped short-lived credentials, artifact handling and observability; never run it in the control plane.)
+- [ ] AT-006 Customer template management (BACKLOG; safe approved-base customization, org visibility/access controls, publishing workflow and project version pinning; no unrestricted Dockerfile/daemon control.)
+- [ ] SBOX-001 Sandbox control-plane foundation (IN_PROGRESS; acceptance: tenant-authorized sandbox persistence and lifecycle, server-owned profiles/provider selection, a typed provider contract, separate local Docker execution worker, idempotent API operations, and focused unit/authorization/integration tests. Do not execute tenant code in the Next.js control plane; do not claim Docker is production isolation.)
 - [x] P1-001 Next.js application shell (lint/typecheck/test/build pass).
 - [x] P1-001a Local project drafts (browser interaction verified).
 - [x] P1-001b Harden local project draft flow (DONE; delete/clear-all, 50-draft and 8,000-character caps, quota-specific errors, storage re-read before write, UUID fallback, disabled placeholders; 11 Vitest component tests pass).

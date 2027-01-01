@@ -10,10 +10,12 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts && vitest run",
     "test:integration": "tsx --test tests/integration/*.test.ts",
+    "test:integration:docker": "tsx --test tests/integration/docker-sandbox-provider.test.ts",
     "db:ensure-runtime-role": "tsx scripts/db/ensure-runtime-role.ts",
     "db:cleanup-auth": "tsx scripts/db/cleanup-auth.ts",
     "db:migrate": "tsx scripts/db/migrate.ts",
-    "worker:workflows": "tsx src/server/workflows/worker.ts"
+    "worker:workflows": "tsx src/server/workflows/worker.ts",
+    "worker:sandboxes": "tsx src/server/sandboxes/worker.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -1,6 +1,9 @@
 # Next Steps
 
 ## Platform foundation and Code Studio
+0. Continue SBOX-001 and Agent Template Add-on Milestone A: add cursor pagination and route-level registry API tests, then integrate only a trusted published Docker-compatible digest into sandbox provisioning. Implement the image build/publish pipeline before any version can leave draft; keep template commands and customer images out of the web/control plane. Metrics are available; authenticated preview, project-file workspace sync, storage quotas and expiry cleanup remain future work.
+0a. Agent Template Add-on: create the OCI image factory and reproducible Debian 13 Base/Python images; validate the real images with Docker; add SBOM, vulnerability scanning, provenance, registry digest verification and retention before enabling publication.
+0b. Agent Template Add-on: implement persistent workspace preparation, worker-side initialization, agent-runtime contract/readiness, and runtime compatibility attestations. Do not advertise Kata compatibility until a real Debian 13 KVM worker validates the exact image/runtime combination.
 1. Resolve remaining identity provider, MFA, recovery, session and Code Studio sandbox permission mapping decisions.
 2. Verify register/login/logout end-to-end against the local E2B PostgreSQL database and add an automated integration test; add live HTTP route tests for `/api/organizations`, `/api/projects` and file-content routes.
 3. Add organization/membership management UI (members, roles, ownership transfer) and decide whether to add pending invitation tokens/expiry, member self-leave and project rename/archive UI; slide-over or inline member management can reuse existing APIs.
@@ -37,5 +40,7 @@
 5. Exercise default-deny nftables, guest-to-host/private-network blocking, namespace/TAP policy, cgroup/disk quotas, audit plumbing, crash cleanup, backup recovery and adversarial isolation on the EC2 host.
 6. The smoke test used an official Firecracker CI kernel/rootfs; it did not establish pinned image provenance/signing or safe image lifecycle. Add that before production-like use.
 7. Do not run untrusted project/customer code or enable public multi-tenant sandbox execution until all isolation and recovery gates pass.
+
+8. Reconcile the legacy Firecracker-first ADR and sandbox operations documents with the active assignment's Debian 13/containerd/Kata production target before beginning Kata worker implementation.
 
 Do not start public multi-tenant sandbox execution before security and isolation tests pass.

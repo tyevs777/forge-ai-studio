@@ -11,6 +11,7 @@ import {
   recoverAbandonedWorkflowJobs,
   type WorkflowJob,
 } from "./workflow-store";
+import { processSandboxOperation } from "../sandboxes/sandbox-worker";
 
 const execFileAsync = promisify(execFile);
 const pool = new Pool({
@@ -85,6 +86,10 @@ function registerBuiltInHandlers(): void {
   });
 }
 
+function registerSandboxHandler(): void {
+  registerHandler("sandbox.operation", (job, signal) => processSandboxOperation(pool, job, signal));
+}
+
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -136,7 +141,8 @@ async function main(): Promise<void> {
   const workerId = process.env.WORKFLOW_WORKER_ID ?? `${hostname()}:${process.pid}`;
   if (workerId.length > 200) throw new Error("WORKFLOW_WORKER_ID must be at most 200 characters.");
 
-  registerBuiltInHandlers();
+  if (process.env.FORGE_WORKER_MODE === "sandbox") registerSandboxHandler();
+  else registerBuiltInHandlers();
   process.on("SIGINT", () => { stopping = true; });
   process.on("SIGTERM", () => { stopping = true; });
 

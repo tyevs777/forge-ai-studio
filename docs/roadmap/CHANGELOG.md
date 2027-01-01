@@ -1,3 +1,9 @@
+# 2027-01-01 — Agent Template Registry foundation
+- Added migration `0010_agent_template_registry.sql` and the first organization-scoped registry for versioned agent environment definitions, with forced tenant RLS, immutable version content, lifecycle transitions, digest-only OCI references, idempotency and audit events.
+- Added strict `forge.ai/v1` JSON validation, runtime compatibility declarations, and organization APIs to create/list/get templates, create immutable versions and validate saved versions. API-created versions remain drafts; no customer build/publish path or sandbox provisioning binding is exposed.
+- Documented that existing agent definitions (prompts/tool allowlists) remain separate from execution templates. Image factory, standard images, workspace integration, Kata verification, agent runtime and private sharing are still future milestones.
+- Verification: `npm run typecheck`, `npm run lint`, `npm test` (73 Node + 26 Vitest), `npm run build`, and `npm run test:integration` against disposable PostgreSQL 17 (42 passed, Docker case skipped; Docker provider integration separately passed against Debian 13 Slim). Lint has one pre-existing unused-variable warning in `tests/workflow-store.test.ts`.
+
 # 2027-01-01 — Visual project roadmap flow
 - Added `docs/roadmap/PROJECT_ROADMAP_FLOW.svg`, an accessibility-labelled dependency map spanning foundation, sandbox/security, product authoring, execution and release tracks.
 - Integrated the artifact with `ROADMAP.md` and `TODO.md`; completed, in-progress, blocked and backlog items use the repository status vocabulary and TODO IDs.
@@ -160,3 +166,7 @@
 - Added migration runner with advisory locking and SHA-256 migration checksums.
 - Added automated authorization unit tests and updated handoff/roadmap documentation.
 - Live PostgreSQL migration/RLS verification remains pending because no database endpoint is configured.
+# 2027-01-01 — Sandbox infrastructure audit and Milestone 1 foundation
+- Audited the existing Next.js/PostgreSQL tenant architecture, durable workflow queue, Code Studio, and Rust Firecracker host-manager foundations; recorded gaps, risks, and a file-level Milestone 1 plan in `docs/architecture/sandbox-infrastructure-audit.md`.
+- Added tenant-RLS sandbox/operation persistence, lifecycle and provider contracts, a server-selected Docker `standard` profile, asynchronous authenticated project APIs, and a separate `npm run worker:sandboxes` process.
+- Added constrained Docker provider behavior and focused unit tests. Docker daemon integration, live metrics, authenticated previews, storage quotas/project-file sync, Kata, and production worker validation remain unverified or unimplemented; see `docs/architecture/sandbox-implementation-status.md`.
