@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { AiChatPanel } from "./ai-chat-panel";
+import type { AppChangeProposal } from "./app-change-proposal";
 import { STATIC_WEB_STARTER_FILES } from "./static-web-starter";
 
 export const MAX_FILE_CONTENT_BYTES = 512 * 1024;
@@ -382,6 +383,86 @@ export function CodeStudioClient() {
     }
   }
 
+  async function applyAppChangeProposal(proposal: AppChangeProposal) {
+    if (!selectedOrgId || !selectedProjectId) throw new Error("Select an organization and project first.");
+    setStatus("");
+    setError("");
+
+    const listed = await requestJson<{ files: ProjectFile[] }>(
+      `/api/projects/${encodeURIComponent(selectedProjectId)}/files?organizationId=${encodeURIComponent(selectedOrgId)}`,
+    );
+    let nextFiles = [...listed.files];
+    const byPath = new Map(nextFiles.map((file) => [file.path, file] as const));
+
+    let resultingFileCount = nextFiles.length;
+    let resultingBytes = nextFiles.reduce((total, file) => total + file.sizeBytes, 0);
+    for (const change of proposal.changes) {
+      const existing = byPath.get(change.path);
+      if (change.action === "delete") {
+        if (!existing) throw new Error(`Cannot apply: ${change.path} no longer exists.`);
+        resultingFileCount -= 1;
+        resultingBytes -= existing.sizeBytes;
+      } else {
+        const contentBytes = new TextEncoder().encode(change.content).length;
+        if (contentBytes > MAX_FILE_CONTENT_BYTES) throw new Error(`${change.path} exceeds the 512 KiB file limit.`);
+        if (existing) resultingBytes -= existing.sizeBytes;
+        else resultingFileCount += 1;
+        resultingBytes += contentBytes;
+      }
+    }
+    if (resultingFileCount > 200) throw new Error("Proposal would exceed the 200-file project limit.");
+    if (resultingBytes > 8 * 1024 * 1024) throw new Error("Proposal would exceed the 8 MiB project limit.");
+
+    for (const change of proposal.changes) {
+      if (change.action === "delete") {
+        const existing = byPath.get(change.path);
+        if (!existing) throw new Error(`Cannot apply: ${change.path} no longer exists.`);
+        await requestJson<void>(
+          `/api/projects/${encodeURIComponent(selectedProjectId)}/files/${encodeURIComponent(existing.id)}?organizationId=${encodeURIComponent(selectedOrgId)}`,
+          { method: "DELETE" },
+        );
+        nextFiles = nextFiles.filter((file) => file.id !== existing.id);
+        byPath.delete(change.path);
+        if (selectedFileId === existing.id) resetEditor();
+      } else {
+        const existing = byPath.get(change.path);
+        if (existing) {
+          const data = await requestJson<{ file: ProjectFile }>(
+            `/api/projects/${encodeURIComponent(selectedProjectId)}/files/${encodeURIComponent(existing.id)}`,
+            {
+              method: "PUT",
+              body: JSON.stringify({
+                organizationId: selectedOrgId,
+                content: change.content,
+                expectedSha256: existing.contentSha256,
+              }),
+            },
+          );
+          nextFiles = nextFiles.map((file) => file.id === existing.id ? data.file : file);
+          byPath.set(change.path, data.file);
+          if (selectedFileId === existing.id) {
+            setContent(change.content);
+            setSavedContent(change.content);
+            setLoadedSha(data.file.contentSha256);
+          }
+        } else {
+          const data = await requestJson<{ file: ProjectFile }>(
+            `/api/projects/${encodeURIComponent(selectedProjectId)}/files`,
+            {
+              method: "POST",
+              body: JSON.stringify({ organizationId: selectedOrgId, path: change.path, content: change.content }),
+            },
+          );
+          nextFiles = sortFiles([...nextFiles, data.file]);
+          byPath.set(change.path, data.file);
+        }
+      }
+    }
+
+    setFiles(sortFiles(nextFiles));
+    setStatus(`Applied ${proposal.changes.length} reviewed app change${proposal.changes.length === 1 ? "" : "s"}.`);
+  }
+
   async function deleteFile() {
     if (!selectedOrgId || !selectedProjectId || !selectedFile) return;
     setStatus("");
@@ -612,6 +693,8 @@ export function CodeStudioClient() {
                 organizationId={selectedOrgId}
                 projectId={selectedProjectId}
                 attachedFilePath={selectedFile?.path ?? null}
+                existingFiles={files.map((file) => ({ id: file.id, path: file.path, contentSha256: file.contentSha256 }))}
+                onApplyProposal={(proposal) => applyAppChangeProposal(proposal)}
               />
             </div>
           )}

@@ -1,3 +1,18 @@
+# 2027-01-01 — Visual project roadmap flow
+- Added `docs/roadmap/PROJECT_ROADMAP_FLOW.svg`, an accessibility-labelled dependency map spanning foundation, sandbox/security, product authoring, execution and release tracks.
+- Integrated the artifact with `ROADMAP.md` and `TODO.md`; completed, in-progress, blocked and backlog items use the repository status vocabulary and TODO IDs.
+
+# 2027-01-01 — APP-001b review-only app proposals
+- Added strict parsing and validation for `forge-app-plan` proposals: project-relative canonical paths, no duplicate changes, no NUL content, 512 KiB/file, 20 changes/proposal and 8 MiB/proposal bounds.
+- Added review diffs and explicit apply state to the Code Studio AI chat panel. Apply re-fetches project file metadata and writes additions/updates/deletes through existing tenant-authorized file APIs with optimistic SHA-256 checks for updates.
+- Updated the server-controlled AI system prompt so file changes are proposed and never claimed as applied or executed.
+- Added proposal parser/diff tests and AI chat proposal/apply component coverage. Local verification passes lint, typecheck, 83 unit/component tests and production build.
+
+# 2027-01-01 — Workflow PR merged and local verification
+- PR #4 merged migration `0008`, the durable queue store, standalone worker and typed repository enqueue helpers into `main`.
+- Restoring dependencies, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass locally. Test output is 79 unit/component tests; migration application and database integration remain blocked by missing private DB configuration in this checkout.
+- Added `/.vs/` to `.gitignore` so Visual Studio workspace indexes do not affect Turbopack builds.
+
 # 2026-12-31 — Durable workflow queue foundation (WF-001)
 - Added migration `0008_durable_workflow_jobs.sql` with queued/running/succeeded/failed states, bounded attempts and priorities, idempotency keys, worker leases and indexes for ready jobs and lease recovery.
 - Added `src/server/workflows/workflow-store.ts` with idempotent enqueue, atomic multi-worker claims via `FOR UPDATE SKIP LOCKED`, heartbeat/lease renewal, worker-owned completion, bounded exponential retry, and abandoned-lease recovery. Payloads are capped at 64 KiB and job kinds/worker IDs/retry settings are validated.

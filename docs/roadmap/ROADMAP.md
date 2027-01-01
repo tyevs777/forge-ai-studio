@@ -1,5 +1,7 @@
 # Master Roadmap
 
+[View the visual project roadmap flow](PROJECT_ROADMAP_FLOW.svg)
+
 | Phase | Scope | Status | Exit criteria |
 |---|---|---|---|
 | 0 | Repository and docs | DONE | Docs committed; development environment reproducible |

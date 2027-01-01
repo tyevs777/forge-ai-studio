@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-labelledby="title desc">
+  <title id="title">Forge AI Studio project roadmap</title>
+  <desc id="desc">A dependency-aware roadmap integrated with TODO IDs. Completed, in-progress, open, blocked and future work are shown with status colors and the critical release path.</desc>
+  <defs>
+	<style>
+	  .sans { font-family: Arial, Helvetica, sans-serif; }
+	  .mono { font-family: Consolas, "SFMono-Regular", Menlo, monospace; }
+	  .title { font-size: 30px; font-weight: 750; fill: #181817; }
+	  .sub { font-size: 13px; fill: #74746d; }
+	  .lane { font-size: 11px; font-weight: 800; letter-spacing: 0.10em; fill: #74746d; }
+	  .id { font-size: 11px; font-weight: 800; }
+	  .cardTitle { font-size: 14px; font-weight: 750; fill: #181817; }
+	  .cardBody { font-size: 11px; fill: #74746d; }
+	  .cardSmall { font-size: 10px; fill: #74746d; }
+	  .doneCard { fill: #ffffff; stroke: #88b096; stroke-width: 1.5; }
+	  .progressCard { fill: #fffaf5; stroke: #f2a45a; stroke-width: 1.5; }
+	  .blockedCard { fill: #fff8f5; stroke: #df7f63; stroke-width: 1.5; }
+	  .backlogCard { fill: #fbfbf9; stroke: #deded6; stroke-width: 1.5; }
+	  .line { stroke: #cfcfc5; stroke-width: 1.5; fill: none; }
+	  .accent { stroke: #ff6b45; stroke-width: 2.2; fill: none; }
+	  .doneText { fill: #2f7650; }
+	  .progressText { fill: #9a5d16; }
+	  .blockedText { fill: #a23d1d; }
+	</style>
+	<marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+	  <path d="M0,0 L9,4.5 L0,9 z" fill="#cfcfc5"/>
+	</marker>
+	<marker id="arrowAccent" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto">
+	  <path d="M0,0 L9,4.5 L0,9 z" fill="#ff6b45"/>
+	</marker>
+  </defs>
+
+  <rect width="1600" height="1100" fill="#f7f7f5"/>
+  <text x="56" y="58" class="sans title">Forge AI Studio — project roadmap</text>
+  <text x="56" y="84" class="sans sub">Flow view of accepted architecture and master TODO: completed evidence, active implementation, blockers and release gates.</text>
+  <a href="TODO.md"><text x="56" y="104" class="sans cardSmall" fill="#ff6b45">Open the master TODO</text></a>
+
+  <g transform="translate(1128 34)">
+	<rect x="0" y="0" width="416" height="44" rx="22" fill="#ffffff" stroke="#e4e4de"/>
+	<circle cx="24" cy="22" r="5" fill="#3d8b46"/><text x="36" y="26" class="sans cardSmall doneText">DONE</text>
+	<circle cx="105" cy="22" r="5" fill="#f2a45a"/><text x="117" y="26" class="sans cardSmall progressText">IN PROGRESS</text>
+	<circle cx="224" cy="22" r="5" fill="#df7f63"/><text x="236" y="26" class="sans cardSmall blockedText">BLOCKED</text>
+	<circle cx="320" cy="22" r="5" fill="#deded6"/><text x="332" y="26" class="sans cardSmall">BACKLOG / OPEN</text>
+  </g>
+
+  <!-- Lane labels -->
+  <text x="56" y="132" class="sans lane">FOUNDATION</text>
+  <line x1="56" y1="146" x2="1544" y2="146" class="line"/>
+  <text x="56" y="352" class="sans lane">SANDBOX / SECURITY</text>
+  <line x1="56" y1="366" x2="1544" y2="366" class="line"/>
+  <text x="56" y="572" class="sans lane">PRODUCT / AUTHORING</text>
+  <line x1="56" y1="586" x2="1544" y2="586" class="line"/>
+  <text x="56" y="792" class="sans lane">EXECUTION / RELEASE</text>
+  <line x1="56" y1="806" x2="1544" y2="806" class="line"/>
+
+  <!-- Foundation cards -->
+  <g>
+	<rect x="56" y="172" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="76" y="198" class="sans id doneText">F0</text>
+	<text x="76" y="224" class="sans cardTitle">Discovery + repository</text>
+	<text x="76" y="252" class="sans cardBody">F0-001–F0-007</text>
+	<text x="76" y="274" class="sans cardSmall">Virtualization, docs, CI, Git and</text>
+	<text x="76" y="290" class="sans cardSmall">Linux/KVM validation path.</text>
+  </g>
+
+  <g>
+	<rect x="312" y="172" width="220" height="146" rx="14" class="progressCard"/>
+	<text x="332" y="198" class="sans id progressText">DEV</text>
+	<text x="332" y="224" class="sans cardTitle">Local development</text>
+	<text x="332" y="252" class="sans cardBody">DEV-001 DONE</text>
+	<text x="332" y="274" class="sans cardSmall">E2B/PostgreSQL PoC, usage disabled.</text>
+	<text x="332" y="290" class="sans cardSmall">DEV-002 OPEN: WSL idle timeout.</text>
+  </g>
+
+  <g>
+	<rect x="568" y="172" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="588" y="198" class="sans id doneText">P1</text>
+	<text x="588" y="224" class="sans cardTitle">Platform + tenancy</text>
+	<text x="588" y="252" class="sans cardBody">P1-001 / P1-003 / P1-004</text>
+	<text x="588" y="274" class="sans cardSmall">Shell, RLS, projects and CRUD done.</text>
+	<text x="588" y="290" class="sans cardSmall">P1-002 session/lifecycle open.</text>
+  </g>
+
+  <g>
+	<rect x="824" y="172" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="844" y="198" class="sans id doneText">AI</text>
+	<text x="844" y="224" class="sans cardTitle">AI gateway</text>
+	<text x="844" y="252" class="sans cardBody">AI-001 / AI-002 DONE</text>
+	<text x="844" y="274" class="sans cardSmall">Streaming, context, usage and</text>
+	<text x="844" y="290" class="sans cardSmall">project attachments verified.</text>
+  </g>
+
+  <g>
+	<rect x="1080" y="172" width="220" height="146" rx="14" class="progressCard"/>
+	<text x="1100" y="198" class="sans id progressText">AG / WF</text>
+	<text x="1100" y="224" class="sans cardTitle">Agents + workflows</text>
+	<text x="1100" y="252" class="sans cardBody">AG-001 / WF-001 IN PROGRESS</text>
+	<text x="1100" y="274" class="sans cardSmall">CRUD and queue foundation done.</text>
+	<text x="1100" y="290" class="sans cardSmall">Execution, migration and scheduling open.</text>
+  </g>
+
+  <!-- Sandbox cards -->
+  <g>
+	<rect x="56" y="392" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="76" y="418" class="sans id doneText">S1</text>
+	<text x="76" y="444" class="sans cardTitle">Linux/KVM/Firecracker</text>
+	<text x="76" y="472" class="sans cardBody">S1-001–S1-007 DONE</text>
+	<text x="76" y="494" class="sans cardSmall">EC2 jailed smoke boot passed.</text>
+	<text x="76" y="510" class="sans cardSmall">Validation-only: no tenant isolation.</text>
+  </g>
+
+  <g>
+	<rect x="312" y="392" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="332" y="418" class="sans id doneText">S2</text>
+	<text x="332" y="444" class="sans cardTitle">Host manager</text>
+	<text x="332" y="472" class="sans cardBody">S2-001–S2-007 DONE</text>
+	<text x="332" y="494" class="sans cardSmall">Lifecycle, storage, network,</text>
+	<text x="332" y="510" class="sans cardSmall">reconciliation and API foundations.</text>
+  </g>
+
+  <g>
+	<rect x="568" y="392" width="220" height="146" rx="14" class="progressCard"/>
+	<text x="588" y="418" class="sans id progressText">S3</text>
+	<text x="588" y="444" class="sans cardTitle">Security + operations</text>
+	<text x="588" y="472" class="sans cardBody">S3-001–S3-007 IN PROGRESS</text>
+	<text x="588" y="494" class="sans cardSmall">Network, quotas, audit, recovery</text>
+	<text x="588" y="510" class="sans cardSmall">and adversarial isolation gates.</text>
+  </g>
+
+  <g>
+	<rect x="824" y="392" width="220" height="146" rx="14" class="blockedCard"/>
+	<text x="844" y="418" class="sans id blockedText">GATE</text>
+	<text x="844" y="444" class="sans cardTitle">Approved isolation host</text>
+	<text x="844" y="472" class="sans cardBody">NOT APPROVED</text>
+	<text x="844" y="494" class="sans cardSmall">Standalone Linux/KVM host, cost</text>
+	<text x="844" y="510" class="sans cardSmall">model and network policy required.</text>
+  </g>
+
+  <!-- Product cards -->
+  <g>
+	<rect x="56" y="612" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="76" y="638" class="sans id doneText">IDE-001</text>
+	<text x="76" y="664" class="sans cardTitle">Code Studio authoring</text>
+	<text x="76" y="692" class="sans cardBody">Editor + file APIs DONE</text>
+	<text x="76" y="714" class="sans cardSmall">Explorer, text editor, optimistic</text>
+	<text x="76" y="730" class="sans cardSmall">saves and local object storage.</text>
+  </g>
+
+  <g>
+	<rect x="312" y="612" width="220" height="146" rx="14" class="blockedCard"/>
+	<text x="332" y="638" class="sans id blockedText">IDE-002 / IDE-003</text>
+	<text x="332" y="664" class="sans cardTitle">Terminal, preview, Git</text>
+	<text x="332" y="692" class="sans cardBody">BLOCKED</text>
+	<text x="332" y="714" class="sans cardSmall">Requires sandbox broker and S3</text>
+	<text x="332" y="730" class="sans cardSmall">network/storage isolation gates.</text>
+  </g>
+
+  <g>
+	<rect x="568" y="612" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="588" y="638" class="sans id doneText">APP-001a</text>
+	<text x="588" y="664" class="sans cardTitle">Static starter</text>
+	<text x="588" y="692" class="sans cardBody">DONE</text>
+	<text x="588" y="714" class="sans cardSmall">Three editable files, empty-project</text>
+	<text x="588" y="730" class="sans cardSmall">gate, no execution.</text>
+  </g>
+
+  <g>
+	<rect x="824" y="612" width="220" height="146" rx="14" class="doneCard"/>
+	<text x="844" y="638" class="sans id doneText">APP-001b</text>
+	<text x="844" y="664" class="sans cardTitle">Review-only generation</text>
+	<text x="844" y="692" class="sans cardBody">DONE</text>
+	<text x="844" y="714" class="sans cardSmall">Bounded plans, diffs and explicit</text>
+	<text x="844" y="730" class="sans cardSmall">tenant-authorized apply.</text>
+  </g>
+
+  <!-- Execution/release cards -->
+  <g>
+	<rect x="56" y="832" width="220" height="146" rx="14" class="blockedCard"/>
+	<text x="76" y="858" class="sans id blockedText">APP-001c</text>
+	<text x="76" y="884" class="sans cardTitle">Isolated build + test</text>
+	<text x="76" y="912" class="sans cardBody">BLOCKED — after S3 gates</text>
+	<text x="76" y="934" class="sans cardSmall">Build, test and generated-code</text>
+	<text x="76" y="950" class="sans cardSmall">execution outside the web process.</text>
+  </g>
+
+  <g>
+	<rect x="312" y="832" width="220" height="146" rx="14" class="blockedCard"/>
+	<text x="332" y="858" class="sans id blockedText">DEP-001</text>
+	<text x="332" y="884" class="sans cardTitle">Deployment + rollback</text>
+	<text x="332" y="912" class="sans cardBody">BLOCKED</text>
+	<text x="332" y="934" class="sans cardSmall">Immutable release, approval,</text>
+	<text x="332" y="950" class="sans cardSmall">target and verified rollback.</text>
+  </g>
+
+  <g>
+	<rect x="568" y="832" width="220" height="146" rx="14" class="backlogCard"/>
+	<text x="588" y="858" class="sans id">COMMERCIAL</text>
+	<text x="588" y="884" class="sans cardTitle">Launch readiness</text>
+	<text x="588" y="912" class="sans cardBody">BACKLOG</text>
+	<text x="588" y="934" class="sans cardSmall">Billing, quotas, observability,</text>
+	<text x="588" y="950" class="sans cardSmall">security review and recovery.</text>
+  </g>
+
+  <!-- Dependency arrows -->
+  <path d="M276 245 H312" class="line" marker-end="url(#arrow)"/>
+  <path d="M532 245 H568" class="line" marker-end="url(#arrow)"/>
+  <path d="M788 245 H824" class="line" marker-end="url(#arrow)"/>
+  <path d="M1044 245 H1080" class="line" marker-end="url(#arrow)"/>
+
+  <path d="M276 465 H312" class="line" marker-end="url(#arrow)"/>
+  <path d="M532 465 H568" class="line" marker-end="url(#arrow)"/>
+  <path d="M788 465 H824" class="accent" marker-end="url(#arrowAccent)"/>
+
+  <path d="M276 685 H312" class="line" marker-end="url(#arrow)"/>
+  <path d="M532 685 H568" class="line" marker-end="url(#arrow)"/>
+  <path d="M788 685 H824" class="line" marker-end="url(#arrow)"/>
+
+  <path d="M934 758 V832 H166" class="accent" marker-end="url(#arrowAccent)"/>
+  <path d="M934 538 V612 H934" class="accent" marker-end="url(#arrowAccent)"/>
+  <path d="M166 978 V1002 H422 V978" class="accent" marker-end="url(#arrowAccent)"/>
+  <path d="M532 905 H568" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Critical gate panel -->
+  <g>
+	<rect x="1080" y="832" width="464" height="146" rx="14" fill="#181817"/>
+	<text x="1100" y="858" class="sans id" fill="#ff6b45">CRITICAL RELEASE GATE</text>
+	<text x="1100" y="886" class="sans cardTitle" fill="#ffffff">No public execution before isolation evidence</text>
+	<text x="1100" y="914" class="sans cardSmall" fill="#cfcfc5">Complete S3-001–S3-007, approve a Linux/KVM host,</text>
+	<text x="1100" y="934" class="sans cardSmall" fill="#cfcfc5">then enable APP-001c, IDE-002/IDE-003 and DEP-001.</text>
+	<text x="1100" y="954" class="sans cardSmall" fill="#cfcfc5">AG/WF execution must re-check tenant authorization.</text>
+  </g>
+
+  <text x="56" y="1068" class="sans cardSmall">Source of truth: docs/roadmap/TODO.md · Architecture: docs/SYSTEM_ARCHITECTURE.md · Sandbox: docs/sandbox/HOST_SETUP.md</text>
+</svg>

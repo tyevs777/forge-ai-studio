@@ -1,6 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  buildAppChangeDiff,
+  parseAppChangeProposal,
+  stripAppChangeProposalFence,
+  type AppChangeDiffLine,
+  type AppChangeProposal,
+} from "./app-change-proposal";
 
 export type ChatUsage = {
   inputTokens: number;
@@ -33,6 +40,8 @@ export type AssistantTurn = {
   id: string;
   role: "assistant";
   content: string;
+  proposal?: AppChangeProposal;
+  proposalError?: string;
   provider?: string;
   model?: string;
   includedFiles?: string[];
@@ -115,10 +124,18 @@ async function readErrorMessage(response: Response): Promise<string> {
   return "AI request failed.";
 }
 
+export type ExistingProjectFile = {
+  id: string;
+  path: string;
+  contentSha256: string;
+};
+
 export function AiChatPanel(props: {
   organizationId: string;
   projectId: string;
   attachedFilePath?: string | null;
+  existingFiles?: ExistingProjectFile[];
+  onApplyProposal?: (proposal: AppChangeProposal) => Promise<void>;
 }) {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [draft, setDraft] = useState("");
@@ -126,6 +143,8 @@ export function AiChatPanel(props: {
   const [error, setError] = useState("");
   const abortRef = useRef<AbortController | null>(null);
   const nextIdRef = useRef(0);
+  const [proposalDiffs, setProposalDiffs] = useState<Record<string, Record<string, AppChangeDiffLine[]>>>({});
+  const [proposalStatus, setProposalStatus] = useState<Record<string, { applying: boolean; applied: boolean; error?: string }>>({});
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -134,6 +153,8 @@ export function AiChatPanel(props: {
     setTurns([]);
     setDraft("");
     setError("");
+    setProposalDiffs({});
+    setProposalStatus({});
   }, [props.organizationId, props.projectId]);
 
   useEffect(() => {
@@ -141,6 +162,50 @@ export function AiChatPanel(props: {
       abortRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const proposalTurns = turns.filter(
+      (turn): turn is AssistantTurn & { proposal: AppChangeProposal } =>
+        turn.role === "assistant" && turn.proposal !== undefined,
+    );
+    if (proposalTurns.length === 0) return;
+
+    void Promise.all(proposalTurns.map(async (turn) => {
+      const diffs: Record<string, AppChangeDiffLine[]> = {};
+      for (const change of turn.proposal.changes) {
+        const existing = props.existingFiles?.find((file) => file.path === change.path);
+        let oldContent = "";
+        if (existing) {
+          try {
+            const response = await fetch(
+              `/api/projects/${encodeURIComponent(props.projectId)}/files/${encodeURIComponent(existing.id)}?organizationId=${encodeURIComponent(props.organizationId)}`,
+            );
+            if (response.ok) {
+              const body = await response.json() as { content?: unknown };
+              if (typeof body.content === "string") oldContent = body.content;
+            }
+          } catch {
+            oldContent = "";
+          }
+        }
+        const newContent = change.action === "delete" ? "" : change.content;
+        diffs[change.path] = buildAppChangeDiff(oldContent, newContent);
+      }
+      return { turnId: turn.id, diffs };
+    })).then((resolved) => {
+      if (cancelled) return;
+      setProposalDiffs((current) => {
+        const next = { ...current };
+        for (const item of resolved) next[item.turnId] = item.diffs;
+        return next;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [turns, props.organizationId, props.projectId, props.existingFiles]);
 
   function updateAssistant(id: string, updater: (turn: AssistantTurn) => AssistantTurn) {
     setTurns((current) => current.map((turn) => (turn.id === id && isAssistantTurn(turn) ? updater(turn) : turn)));
@@ -219,7 +284,14 @@ export function AiChatPanel(props: {
         } catch {
           return;
         }
-        updateAssistant(assistantId, (turn) => applyChatStreamEvent(turn, event));
+        updateAssistant(assistantId, (turn) => {
+          const updated = applyChatStreamEvent(turn, event);
+          if (event.type !== "done") return updated;
+          const parsed = parseAppChangeProposal(updated.content);
+          if (parsed?.proposal) return { ...updated, proposal: parsed.proposal, proposalError: undefined };
+          if (parsed?.error) return { ...updated, proposalError: parsed.error };
+          return updated;
+        });
       };
 
       try {
@@ -272,6 +344,30 @@ export function AiChatPanel(props: {
     abortRef.current?.abort();
   }
 
+  async function applyProposal(turn: AssistantTurn & { proposal: AppChangeProposal }) {
+    if (!props.onApplyProposal || proposalStatus[turn.id]?.applying || proposalStatus[turn.id]?.applied) return;
+    setProposalStatus((current) => ({
+      ...current,
+      [turn.id]: { applying: true, applied: false },
+    }));
+    try {
+      await props.onApplyProposal(turn.proposal);
+      setProposalStatus((current) => ({
+        ...current,
+        [turn.id]: { applying: false, applied: true },
+      }));
+    } catch (applyError) {
+      setProposalStatus((current) => ({
+        ...current,
+        [turn.id]: {
+          applying: false,
+          applied: false,
+          error: applyError instanceof Error ? applyError.message : "Could not apply the proposal.",
+        },
+      }));
+    }
+  }
+
   return (
     <section className="ai-chat-panel" aria-label="AI assistant">
       <div className="ai-chat-header">
@@ -306,7 +402,54 @@ export function AiChatPanel(props: {
                     {turn.truncated ? " (truncated)" : ""}
                   </p>
                 )}
-                {turn.content.length > 0 && <p className="ai-message-content">{turn.content}</p>}
+                {stripAppChangeProposalFence(turn.content).length > 0 && (
+                  <p className="ai-message-content">{stripAppChangeProposalFence(turn.content)}</p>
+                )}
+                {turn.proposalError && (
+                  <p className="ai-chat-message-error" role="alert">
+                    Invalid app change proposal: {turn.proposalError}
+                  </p>
+                )}
+                {turn.proposal && (
+                  <section className="app-change-proposal" aria-label="App change proposal">
+                    <strong>{turn.proposal.summary}</strong>
+                    <span className="app-change-proposal-note">Review only — applying changes writes project files.</span>
+                    {turn.proposal.changes.map((change) => (
+                      <details key={change.path} className="app-change-file">
+                        <summary>{change.action === "delete" ? "Delete" : "Update"} {change.path}</summary>
+                        <pre>
+                          {(proposalDiffs[turn.id]?.[change.path] ?? []).map((line, index) => (
+                            <span key={`${index}-${line.kind}`} className={`app-change-${line.kind}`}>
+                              {line.kind === "remove" ? "- " : line.kind === "add" ? "+ " : "  "}{line.text}{"\n"}
+                            </span>
+                          ))}
+                        </pre>
+                      </details>
+                    ))}
+                    {props.onApplyProposal ? (
+                      <button
+                        type="button"
+                        className="app-change-apply"
+                        disabled={proposalStatus[turn.id]?.applying || proposalStatus[turn.id]?.applied}
+                        onClick={() => {
+                          const proposal = turn.proposal;
+                          if (proposal) void applyProposal({ ...turn, proposal });
+                        }}
+                      >
+                        {proposalStatus[turn.id]?.applying
+                          ? "Applying…"
+                          : proposalStatus[turn.id]?.applied
+                            ? "Applied"
+                            : "Apply reviewed changes"}
+                      </button>
+                    ) : (
+                      <span className="app-change-proposal-note">Apply is unavailable in this view.</span>
+                    )}
+                    {proposalStatus[turn.id]?.error && (
+                      <p className="ai-chat-message-error" role="alert">{proposalStatus[turn.id]?.error}</p>
+                    )}
+                  </section>
+                )}
                 {turn.pending && turn.content.length === 0 && !turn.error && (
                   <p className="ai-message-meta">Waiting for model…</p>
                 )}

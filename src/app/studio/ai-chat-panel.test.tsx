@@ -132,6 +132,57 @@ describe("AiChatPanel", () => {
     });
   });
 
+  it("renders a review-only app change proposal and requires explicit apply", async () => {
+    const user = userEvent.setup();
+    const applyProposal = vi.fn(async () => undefined);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+        if (url.includes("/ai/chat")) {
+          return ndjsonResponse([
+            { type: "start", provider: "fake", model: "fake-model" },
+            {
+              type: "text_delta",
+              text: 'I propose this update:\n```forge-app-plan\n{"summary":"Update the source value","changes":[{"action":"upsert","path":"src/index.ts","content":"export const value = 2;"}]}\n```',
+            },
+            { type: "done", finishReason: "stop", durationMs: 8 },
+          ]);
+        }
+        return new Response(JSON.stringify({ content: "export const value = 1;\n" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }),
+    );
+
+    render(
+      <AiChatPanel
+        organizationId="org-1"
+        projectId="project-1"
+        existingFiles={[{ id: "file-1", path: "src/index.ts", contentSha256: "a".repeat(64) }]}
+        onApplyProposal={applyProposal}
+      />,
+    );
+
+    await user.type(screen.getByLabelText("Message to AI assistant"), "Update the value");
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await screen.findByText("Update the source value")).toBeInTheDocument();
+    expect(screen.getByText("I propose this update:")).toBeInTheDocument();
+    expect(screen.getByText(/Review only/)).toBeInTheDocument();
+    expect(await screen.findByText("- export const value = 1;")).toBeInTheDocument();
+    expect(screen.getByText("+ export const value = 2;")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Apply reviewed changes" }));
+    await waitFor(() => expect(applyProposal).toHaveBeenCalledTimes(1));
+    expect(applyProposal).toHaveBeenCalledWith({
+      summary: "Update the source value",
+      changes: [{ action: "upsert", path: "src/index.ts", content: "export const value = 2;" }],
+    });
+    expect(await screen.findByRole("button", { name: "Applied" })).toBeDisabled();
+  });
+
   it("cancels an in-flight request and shows the cancelled state", async () => {
     const user = userEvent.setup();
     vi.stubGlobal(

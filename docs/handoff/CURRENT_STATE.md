@@ -1,17 +1,17 @@
 # Current State
 
 Last updated: 2027-01-01
-Stage: Next.js prototype with hardened device-local drafts, Auth.js/PostgreSQL identity foundation, enforced tenant authorization, organization/project/file-content APIs, Code Studio with a static starter scaffold, an in-studio AI chat panel, a provider-neutral streaming gateway, tenant-scoped agent definitions (Phase 5 execution loop not implemented), a durable workflow queue/standalone worker in draft PR #4 (not deployed; migration 0008 pending), and an Amazon Linux 2023 EC2 host that passed a jailed one-VM Firecracker smoke test (not production-ready).
-Repository: https://github.com/tyevs777/forge-ai-studio (main; current work is on feat/durable-workflow-queue)
+Stage: Next.js prototype with hardened device-local drafts, Auth.js/PostgreSQL identity foundation, enforced tenant authorization, organization/project/file-content APIs, Code Studio with a static starter scaffold and review-only app-change proposals, an in-studio AI chat panel, a provider-neutral streaming gateway, tenant-scoped agent definitions (Phase 5 execution loop not implemented), a durable workflow queue/standalone worker merged to main (not deployed; migration 0008 pending), and an Amazon Linux 2023 EC2 host that passed a jailed one-VM Firecracker smoke test (not production-ready).
+Repository: https://github.com/tyevs777/forge-ai-studio (main)
 
-## Current workflow branch status
-- Draft PR #4: https://github.com/tyevs777/forge-ai-studio/pull/4; branch `feat/durable-workflow-queue`. Main is unchanged and PR is not merged.
+## Workflow state
+- PR #4 is merged: https://github.com/tyevs777/forge-ai-studio/pull/4.
 - Migration `0008_durable_workflow_jobs.sql` and `workflow-store.ts` implement idempotent PostgreSQL enqueue, priority scheduling, atomic SKIP LOCKED claims, worker leases/heartbeats, bounded retries and abandoned-lease recovery.
 - `worker.ts` provides a standalone polling worker with graceful shutdown and allowlisted built-in handlers for `repository.health` and `repository.verify`. Verification only runs the fixed lint/typecheck/test/build npm scripts from the worker's own trusted checkout; no arbitrary command payload is accepted.
 - `workflow-tasks.ts` adds typed enqueue helpers for repository health and verification. Tests cover valid payloads and reject empty, duplicate or unsupported checks.
-- CI run 27 for the worker extension passed lint, typecheck, tests, database integration tests and production build. Typed enqueue helper commits were added after that run; a new CI run is required before treating the latest branch tip as verified.
+- Main passes local lint, typecheck, unit/component tests and production build after restoring dependencies. Migration 0008 is not applied because this checkout has no migration database configuration loaded.
 - Not implemented yet: agent continuation/execution, general tenant task APIs/handlers, recurring schedules, and research/improvement proposal generation. Agent definitions exist but there is no server-side tool execution loop. Do not claim these task categories are running.
-- The worker has not been deployed or started, and migration `0008` has not been applied to the local/live database. An always-on host with Node and PostgreSQL connectivity is required for after-logout operation. Do not start public multi-tenant code execution before the Firecracker isolation/security gates pass.
+- The worker has not been deployed or started. An always-on host with Node and PostgreSQL connectivity is required for after-logout operation. Do not start public multi-tenant code execution before the Firecracker isolation/security gates pass.
 
 ## Confirmed requirements
 All-in-one AI Development Studio for professional developers and nontechnical creators; production SaaS ambition; self-operated Firecracker microVMs; Windows operator workstation; one Linux/KVM host initially; development tools, compute, APIs and CI must have $0 incremental external charges (promotional credits do not qualify); portable docs and repository as canonical project memory.

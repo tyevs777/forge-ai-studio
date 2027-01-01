@@ -27,6 +27,7 @@
 /.data/
 
 # misc
+/.vs/
 .DS_Store
 *.pem
 

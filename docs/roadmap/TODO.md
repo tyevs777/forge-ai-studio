@@ -2,6 +2,8 @@
 
 Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only with acceptance evidence.
 
+[Visual roadmap flow](PROJECT_ROADMAP_FLOW.svg) — status and dependency view integrated with the IDs below.
+
 ## F0 — Discovery/repository
 - [x] F0-001 Collect workstation inventory (DONE; user supplied PowerShell output).
 - [x] F0-002 Enable and verify virtualization (DONE 2026-12-30; Hyper-V/VBS active, HypervisorPresent=True; WSL2 Ubuntu exposes VMX and `/dev/kvm` with kvm/kvm_intel loaded and nested=Y; Win32_Processor fields masked by active hypervisor).
@@ -73,7 +75,7 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
   - [ ] Enforce agent system prompts and tool allowlists in the AI gateway/chat route.
   - [ ] Add server-side tool execution loop with per-tool permission checks.
   - [ ] Add agent management UI and conversation persistence.
-- [ ] WF-001 Durable workflow execution (IN_PROGRESS; first queue foundation committed on `feat/durable-workflow-queue`; full worker runtime and handlers remain open).
+- [ ] WF-001 Durable workflow execution (IN_PROGRESS; queue foundation merged through PR #4; migration, deployment and remaining handlers remain open).
   - [ ] Add PostgreSQL `workflow_jobs` schema with idempotency, priorities, bounded attempts, status and lease constraints (migration `0008`; implemented, verification pending).
   - [ ] Add typed queue operations for enqueue, atomic claim, heartbeat, completion, retry/backoff and abandoned-lease recovery (`workflow-store.ts`; implemented, verification pending).
   - [ ] Add unit coverage for validation, idempotency, `SKIP LOCKED`, lease ownership, retry and recovery (`tests/workflow-store.test.ts`; implemented, verification pending).
@@ -83,7 +85,7 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
   - [ ] Add recurring scheduling, operational metrics, dead-letter inspection and integration tests.
 - [ ] APP-001 Visual app builder (IN_PROGRESS).
   - [x] APP-001a Add a deterministic static web starter for empty Code Studio projects (DONE; offers only after file listing confirms empty, creates `index.html`, `styles.css` and `app.js` through tenant-scoped file APIs, never overwrites, reports partial conflicts, and does not run code; covered by 2 template tests and 3 component tests).
-  - [ ] APP-001b Generate app-specific plans and file changes from natural-language requests with reviewable diffs and explicit apply approval.
+  - [x] APP-001b Generate app-specific plans and file changes from natural-language requests with reviewable diffs and explicit apply approval (DONE; AI responses may emit a bounded `forge-app-plan` JSON fence, the Code Studio chat panel validates and renders review diffs, and apply writes through existing tenant-authorized file APIs only after explicit approval; 3 proposal tests and 1 chat-proposal component test pass; build/test execution remains blocked by sandbox gates).
   - [ ] APP-001c Build and test generated apps only in an isolated sandbox after jailer, network, resource and recovery gates pass; the development path must use local open-source software and existing hardware with no paid cloud/sandbox/API dependency or reliance on promotional credits.
 - [ ] DEP-001 Deployment and rollback (BLOCKED; requires isolated build artifacts and an approved deployment target/environment).
   - [ ] Add immutable release records, approval-gated publication and verified rollback to a prior artifact.
