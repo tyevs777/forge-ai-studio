@@ -5,6 +5,13 @@
 
 # Changelog
 
+## 2027-01-01 — EC2 Firecracker jailer smoke validation
+- Set up the user-provided Amazon Linux 2023 EC2 `m7i-flex.large` in `us-east-2` for validation; verified `/dev/kvm` access and restricted its permissions to `root:kvm` mode `0660`.
+- Installed Firecracker and jailer v1.19.0 from the official SHA-256-verified x86_64 release, created the non-login `fc-vm-001` identity, and prepared a root-owned jail base.
+- Booted one Ubuntu 24.04.5 guest with Firecracker CI kernel `vmlinux-6.18.69` through jailer. The test used cgroup v2 CPU, memory and pids limits, a per-VM network namespace with loopback only, and no guest NIC; the guest reached multi-user target and automatic root console.
+- Terminated the halted guest and cleaned the temporary jail, namespace, cgroup and staged artifacts. No application code or infrastructure automation was added.
+- This is a single-VM smoke result, not production or tenant-isolation evidence. Network policy, host-manager integration, image provenance, durable storage, audit, recovery and adversarial testing remain open. The instance is currently covered by user-confirmed AWS credits, which do not satisfy the repository's $0 incremental external-spend requirement.
+
 ## 2026-12-31 — Local E2B Embed development stack and Forge database
 - Started the official E2B Embed Compose stack in Ubuntu WSL2 Docker Engine from pinned runtime commit `d0d46c7cffcc5013c89db5dbf5cb31385023891b`; the base template and official sandbox smoke test passed, reaching sandbox port 8080 through `http://127.0.0.1:3002`.
 - Configured the local stack for $0 incremental spend: usage reporting disabled, 512 hugepages (1 GiB), NBD pool size 4, and one sandbox per node. Docker Desktop is stopped; its original Forge container and volume are preserved.

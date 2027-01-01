@@ -13,6 +13,10 @@
 10. Continue Phase 6 (APP-001): natural-language app plans and reviewable file diffs can be added as a separate authoring step, but do not build or run generated code until Firecracker jailer, network, resource-limit and recovery gates pass on a supported Linux/KVM host. DEP-001 additionally requires an approved deployment target, immutable release records, approval-gated publication and verified rollback.
 11. Keep development and verification at $0 incremental external spend: prefer local open-source tools and existing hardware; do not depend on paid E2B/Daytona services, paid APIs or promotional credits. The local E2B Embed WSL2 PoC passed its smoke test with usage reporting disabled, 1 GiB hugepages and a one-sandbox limit; a detached WSL client currently keeps the stack available, but the idle-timeout behavior remains open (DEV-002). Its privileged Compose setup still changes host kernel/network settings and is not a production-like host; Daytona BYOC remains outside the free development path.
 
+## Codespaces cleanup
+- The temporary setup in this Codespace was cleaned: generated `.env` and AWS CLI profile, `node_modules`, the temporary Node 22/nvm installation, Docker Compose v2 package, and the standalone PostgreSQL container and volume were removed. AWS Toolkit setup was stopped.
+- The current Codespace is still active. `gh codespace list` returned HTTP 404 in this session, so Codespaces could not be listed or deleted here. After EC2 access and handoff are complete, stop/delete unneeded Codespaces through the GitHub Codespaces UI or an authorized CLI session.
+
 ## Workflow execution (WF-001)
 - Draft PR #4 on `feat/durable-workflow-queue` contains migration `0008`, the durable queue store, a standalone worker, and typed enqueue helpers for `repository.health` and `repository.verify`. CI for the worker extension passed lint, typecheck, unit tests, integration tests and build before the latest enqueue-helper commits; rerun CI after those commits.
 - After review/merge, apply `npm run db:migrate`; then run `npm run worker:workflows` on an always-on host. The worker currently handles repository health and fixed lint/typecheck/test/build checks in its own trusted checkout. It must not execute scripts from untrusted project checkouts or accept arbitrary command payloads.
@@ -26,12 +30,12 @@
 - Windows PostgreSQL services remain on `5432` and `5433`; pgAdmin connects to Forge's E2B database at `127.0.0.1:55433`. The repository's PostgreSQL 17 container is opt-in via profile `standalone-db` on port `55432`.
 
 ## Sandbox prerequisites
-1. WSL2 Ubuntu `/dev/kvm` access is verified: `tyler` belongs to `kvm`, and read/write checks pass.
-2. Docker Desktop is stopped; `.wslconfig` now caps WSL2 at 12 GB and sets a 24-hour idle timeout. Keep an eye on host memory before Firecracker experiments.
-3. Confirm backups/recovery media and review disk layout before OS or partition changes.
-4. Choose the standalone Linux host path; prefer a separate physical drive or dedicated Linux host. WSL2 nested KVM is available for initial Firecracker validation but is not the production-like host.
-5. Keep WSL2 limited to validation: snapshots are the recovery mechanism. The E2B stack's smoke test does not validate this repository's Firecracker jailer, host manager or privileged isolation path; revisit a supported standalone Linux host before claiming production-like isolation.
-6. Integrate S2 reconciliation and internal API with real host-manager orchestration, storage/network managers, and durable state.
-7. Exercise S3 policy on a supported standalone Linux/KVM host before public multi-tenant use; WSL2 nested KVM remains validation-only. Complete privileged nftables application, namespace/TAP integration, quotas, audit plumbing, crash/recovery tests, and adversarial isolation tests before public use.
+1. WSL2 Ubuntu `/dev/kvm` access remains verified, but direct jailer access is blocked there; keep WSL2 validation-only.
+2. The EC2 `m7i-flex.large` in `us-east-2` (Amazon Linux 2023) passed a jailed one-VM, no-network smoke test with cgroup v2 CPU/memory/process limits. Firecracker v1.19.0 and jailer are installed, and KVM access is restricted to `root:kvm` mode `0660`.
+3. The EC2 usage is currently covered by user-confirmed AWS credits. Credits do not satisfy the project's $0 incremental external-spend requirement; verify remaining coverage and do not treat the host as a free-tier entitlement.
+4. Integrate S2 reconciliation and the internal API with real host-manager orchestration, storage/network managers, and durable state. Define resource profiles and ensure per-VM UID/GID allocation is unique beyond the single smoke-test account.
+5. Exercise default-deny nftables, guest-to-host/private-network blocking, namespace/TAP policy, cgroup/disk quotas, audit plumbing, crash cleanup, backup recovery and adversarial isolation on the EC2 host.
+6. The smoke test used an official Firecracker CI kernel/rootfs; it did not establish pinned image provenance/signing or safe image lifecycle. Add that before production-like use.
+7. Do not run untrusted project/customer code or enable public multi-tenant sandbox execution until all isolation and recovery gates pass.
 
 Do not start public multi-tenant sandbox execution before security and isolation tests pass.

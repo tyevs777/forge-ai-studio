@@ -5,7 +5,7 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
 ## F0 — Discovery/repository
 - [x] F0-001 Collect workstation inventory (DONE; user supplied PowerShell output).
 - [x] F0-002 Enable and verify virtualization (DONE 2026-12-30; Hyper-V/VBS active, HypervisorPresent=True; WSL2 Ubuntu exposes VMX and `/dev/kvm` with kvm/kvm_intel loaded and nested=Y; Win32_Processor fields masked by active hypervisor).
-- [x] F0-003 Choose safe Linux host path (DONE 2026-12-31; selected WSL2 nested KVM only for validation, with snapshots as recovery evidence; this is not a production-like host).
+- [x] F0-003 Choose safe Linux host path (DONE 2027-01-01; WSL2 nested KVM and an Amazon Linux 2023 EC2 host are validation paths only. A production host and cost model remain unapproved).
 - [x] F0-004 Create GitHub repo and main branch (DONE).
 - [x] F0-005 Commit documentation baseline (DONE).
 - [x] F0-006 Add CI lint and build workflow (DONE; workflow runs lint, typecheck, test, build and PostgreSQL 17 role-setup/migration/integration tests; run 52898493211 passed on `7d59704`, run 52898154598 on `80eafa9`, baseline 52865885063 on `cf8f9d8`; standalone typecheck no longer depends on Next-generated `LayoutProps`).
@@ -16,13 +16,13 @@ Statuses: BACKLOG, READY, IN_PROGRESS, BLOCKED, REVIEW, DONE. Mark DONE only wit
 - [ ] DEV-002 Resolve WSL idle-timeout behavior (OPEN; `%UserProfile%\\.wslconfig` has `vmIdleTimeout=86400000`, but WSL 3.0.5 stopped Ubuntu and closed port `55433` after about 75 seconds idle. A detached `wsl.exe -d Ubuntu -- sleep infinity` client is active as a temporary keepalive for this handoff; WSL reports Running, E2B services are healthy, and port `55433` is reachable. The process ends on Windows restart or `wsl.exe --shutdown`; find a durable supported solution.)
 
 ## S1 — Linux/KVM/Firecracker
-- [ ] S1-001 Install supported Linux host (BLOCKED; WSL2 nested KVM was explicitly selected only for validation, not as a supported production-like host).
-- [ ] S1-002 Verify /dev/kvm access (BLOCKED by S1-001 for standalone host; WSL2 access is verified by F0-007).
-- [x] S1-003 Pin Firecracker and validate environment (DONE 2026-12-31; official x86_64 v1.19.0 release tarball SHA-256 verified; `firecracker --version` and `jailer --version` report v1.19.0; binaries installed under `~/.local/bin` in WSL2 Ubuntu).
-- [x] S1-004 Build/obtain minimal guest kernel and rootfs (DONE 2026-12-31; official Firecracker CI x86_64 vmlinux-6.1.188 and Ubuntu 24.04 squashfs from 20261230-4c4355622379-0, SHA-256 recorded; converted rootfs to validated 1 GiB ext4 image under `~/.local/share/firecracker/s1-004`).
-- [x] S1-005 Boot one microVM (DONE 2026-12-31; Firecracker v1.19.0 booted staged x86_64 vmlinux-6.1.188 with 1 vCPU/256 MiB and 1 GiB ext4 rootfs under WSL2; Ubuntu 24.04 reached automatic root login, and process metrics were captured at 10 seconds: RSS 95,260 KiB, VSZ 270,496 KiB, CPU 20.6%).
-- [ ] S1-006 Run through jailer with least privilege (BLOCKED in WSL2; direct Firecracker launch succeeds, but jailed Firecracker cannot open `/dev/kvm` with uid/gid 1000/991 and reports Permission denied).
-- [x] S1-007 Validate CPU/RAM limits and seccomp (DONE 2026-12-31; direct Firecracker v1.19.0 boot used 1 vCPU/256 MiB and ran with default seccomp filtering; no `--no-seccomp` flag was used).
+- [x] S1-001 Install supported Linux host (DONE for validation 2027-01-01; Amazon Linux 2023 on EC2, kernel 6.18.65, x86_64, `/dev/kvm` available. This is not a production approval; current AWS-credit usage does not satisfy the $0 incremental-spend requirement).
+- [x] S1-002 Verify /dev/kvm access (DONE 2027-01-01 on EC2; `/dev/kvm` is `root:kvm` mode `0660`, `ec2-user` belongs to `kvm`, and read/write access passes; WSL2 access remains verified by F0-007).
+- [x] S1-003 Pin Firecracker and validate environment (DONE 2027-01-01 on EC2; official x86_64 v1.19.0 archive SHA-256 verified as `400ed33374acad0ab938d0462bfcc4b86a972ea0ae36c8caaab2cf9dc9df5d4a`; Firecracker and jailer installed in `/usr/local/bin`; WSL2 installation remains under `~/.local/bin`).
+- [x] S1-004 Build/obtain minimal guest kernel and rootfs (DONE 2027-01-01; EC2 smoke artifacts used official Firecracker CI x86_64 `vmlinux-6.18.69` and Ubuntu 24.04.5 rootfs, with local SHA-256 recorded; converted to a validated 1 GiB ext4 image. The temporary EC2 artifacts were cleaned after the smoke test; WSL2's `vmlinux-6.1.188` artifacts remain staged).
+- [x] S1-005 Boot one microVM (DONE 2027-01-01 on EC2; jailed Firecracker v1.19.0 booted Ubuntu 24.04.5 with 1 vCPU/512 MiB; API requests returned 204 and systemd reached multi-user target with automatic root console. Guest networking was not configured).
+- [x] S1-006 Run through jailer with least privilege (DONE for one-VM validation 2027-01-01 on EC2; jailer ran as uid/gid 993 (`fc-vm-001`), with a private network namespace and cgroup v2 limits. WSL2 jailer access to `/dev/kvm` remains blocked).
+- [x] S1-007 Validate CPU/RAM limits and seccomp (DONE 2027-01-01; EC2 cgroup v2 enforced `cpu.max=100000 100000`, `memory.max=1073741824`, and `pids.max=64`; Firecracker's default seccomp was retained, with no `--no-seccomp` flag used).
 
 ## S2 — Host manager
 - [x] S2-001 Create Rust workspace/crates (DONE 2026-12-31; `sandbox/host-manager` workspace contains `host-manager-core` and `firecracker-client` crates).
