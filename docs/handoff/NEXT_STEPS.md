@@ -15,7 +15,7 @@
 
 ## Codespaces cleanup
 - The temporary setup in this Codespace was cleaned: generated `.env` and AWS CLI profile, `node_modules`, the temporary Node 22/nvm installation, Docker Compose v2 package, and the standalone PostgreSQL container and volume were removed. AWS Toolkit setup was stopped.
-- The current Codespace is still active. `gh codespace list` returned HTTP 404 in this session, so Codespaces could not be listed or deleted here. After EC2 access and handoff are complete, stop/delete unneeded Codespaces through the GitHub Codespaces UI or an authorized CLI session.
+- The user subsequently deleted the Codespace. No Codespaces cleanup remains outstanding.
 
 ## Workflow execution (WF-001)
 - Draft PR #4 on `feat/durable-workflow-queue` contains migration `0008`, the durable queue store, a standalone worker, and typed enqueue helpers for `repository.health` and `repository.verify`. CI for the worker extension passed lint, typecheck, unit tests, integration tests and build before the latest enqueue-helper commits; rerun CI after those commits.
